@@ -436,7 +436,7 @@
     const sTop=gl.getUniformLocation(sky,"skyTop"),sBottom=gl.getUniformLocation(sky,"skyBottom");
     const cap=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
     let disposed=false,localShift=[0,0,0],localPivot=[0,0,0],localTurn=[1,0,0];
-    let props=doc.objects??[],vehicle=null,vehicleBuffer=null;
+    let props=doc.objects??[],vehicle=null,vehicleBuffer=null,transientBuffer=null,transientCount=0;
     function uploadWorld(nextProps,active=null) {
       const visible=nextProps.filter(o=>o.type!=="local-mesh"&&(!active||o.shelfId!==active));
       const next=compile({lighting:l,objects:visible},!!patterns,patterns?.mapped);
@@ -510,6 +510,12 @@
         gl.disableVertexAttribArray(worldSurface);
         gl.vertexAttrib4f(worldSurface,0,0,0,1);
       }
+      if(transientCount){
+        gl.bindBuffer(gl.ARRAY_BUFFER,transientBuffer);
+        gl.vertexAttribPointer(worldPoint,3,gl.FLOAT,false,24,0);
+        gl.vertexAttribPointer(worldColor,3,gl.FLOAT,false,24,12);
+        gl.drawArrays(gl.TRIANGLES,0,transientCount);
+      }
       if(modelBuffer){
         gl.bindBuffer(gl.ARRAY_BUFFER,modelBuffer);
         gl.uniform3fv(w.localOffset,localShift);gl.uniform3fv(w.localPivot,localPivot);gl.uniform3fv(w.localRotation,localTurn);
@@ -541,6 +547,17 @@
       if(disposed||gl.isContextLost())throw new Error("The 3D view is unavailable.");
       uploadWorld(objects,vehicle?.id);props=objects;
     };
+    if(options.interactive&&!patterns)draw.replaceTransientProps=objects=>{
+      if(disposed||gl.isContextLost())return false;
+      if(!objects.length){transientCount=0;return true;}
+      const next=compile({lighting:l,objects});
+      transientBuffer??=gl.createBuffer();
+      if(!transientBuffer)return false;
+      gl.bindBuffer(gl.ARRAY_BUFFER,transientBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER,next,gl.DYNAMIC_DRAW);
+      transientCount=next.length/6;
+      return true;
+    };
     draw.startVehicle=id=>{
       if(disposed||gl.isContextLost())return false;
       const mesh=props.find(o=>o.type==="shelf-mesh"&&o.shelfId===id);
@@ -568,7 +585,7 @@
       disposed=true;
       cast?.dispose();
       if(patterns)gl.deleteTexture(patterns.texture);
-      gl.deleteBuffer(worldBuffer);gl.deleteBuffer(skyBuffer);if(modelBuffer)gl.deleteBuffer(modelBuffer);if(vehicleBuffer)gl.deleteBuffer(vehicleBuffer);
+      gl.deleteBuffer(worldBuffer);gl.deleteBuffer(skyBuffer);if(modelBuffer)gl.deleteBuffer(modelBuffer);if(vehicleBuffer)gl.deleteBuffer(vehicleBuffer);if(transientBuffer)gl.deleteBuffer(transientBuffer);
       gl.deleteProgram(world);gl.deleteProgram(sky);
     };
     draw.supportsFurnitureTextures=!!patterns;

@@ -437,7 +437,14 @@
   function paintRelayRun(g,geometry=false){
     const run=g.challenge;
     if(!run)return;
-    if(geometry)(g.interactiveDraw??draw).replaceProps([...g.collisionRoom.objects,...relayRun.objects(run)].slice(0,200));
+    const mask=run.collected.reduce((bits,taken,i)=>taken?bits|1<<i:bits,0);
+    if(geometry&&g.overlayMask!==mask){
+      const renderer=g.interactiveDraw??draw, markers=relayRun.objects(run);
+      if(!renderer.replaceTransientProps?.(markers)){
+        renderer.replaceProps([...g.collisionRoom.objects,...markers].slice(0,200));
+      }
+      g.overlayMask=mask;
+    }
     const count=run.collected.filter(Boolean).length, score=count+"/3", time=Math.ceil(run.remaining)+" s";
     if($("relay-run-score").textContent!==score)$("relay-run-score").textContent=score;
     if($("relay-run-time").textContent!==time)$("relay-run-time").textContent=time;
@@ -454,7 +461,7 @@
     const candidate=gameAPI.create({...p,...spawn,yaw:yaw*180/Math.PI},{camera:{eye:[spawn.x,2,spawn.z],target:[first[0],1,first[1]]},room:g.collisionRoom,
       entries:g.propEntries,asset:g.asset});
     if(!candidate)return;
-    g.id=p.id;g.state=candidate;g.challenge=relayRun.create(g.limit);
+    g.id=p.id;g.state=candidate;g.challenge=relayRun.create(g.limit);g.followView=null;
     g.keys.clear();g.previous=null;g.jumpQueued=false;g.jumpCount=0;g.landCount=0;g.maxJumpHeight=0;
     gameStatus();paintRelayRun(g,true);paintGame(g);
     $("relay-run-start").focus({preventScroll:true});
@@ -528,7 +535,7 @@
     v.camera=vehicleAPI.camera(v.state,v.camera,dt,{distance,height:lift,lookAhead:Math.max(.15,span*.32)});
     return v.camera;
   }
-  const gameCamera=g=>g.vehicle?.camera??(g.state?gameAPI.camera(g.state):g.camera);
+  const gameCamera=g=>g.vehicle?.camera??g.followView?.camera??(g.state?gameAPI.camera(g.state):g.camera);
   const actorBounds=people=>people.map(a=>({key:"actor:"+a.id,id:a.id,x:a.x,y:(a.y||0)+.88*a.scale,z:a.z,w:.77*a.scale,h:1.76*a.scale,d:.56*a.scale}));
   const gamePeople=g=>g.people.map(p=>g.positions.get(p.id)??p).map(p=>p.id===g.id?gameAPI.actor(g.state):p);
   function gameSample(sample,g){
@@ -629,7 +636,7 @@
     const g=game;if(!g)return;
     if(!draw||current!==g.plan){leaveGame(false);return;}
     const elapsed=g.previous==null||document.hidden?0:Math.max(0,(ts-g.previous)/1000);
-    const dt=Math.min(.075,elapsed);g.previous=ts;
+    const dt=Math.min(.075,elapsed);g.previous=document.hidden?null:ts;
     if(g.quality&&gameQuality.sample(g.quality,elapsed)){
       const size=gameQuality.resolution(g.options,g.quality);
       $("game-fps").textContent=g.quality.fps+" FPS"+(size?" · "+size.height+"p preview":"")+
@@ -664,6 +671,7 @@
         g.maxJumpHeight=Math.max(g.maxJumpHeight||0,g.state.elevation||0);
       }
       if(g.challenge){
+        if(g.state)g.followView=gameAPI.follow(gameAPI.camera(g.state),g.followView?.distance,elapsed);
         if(g.challenge.status==="won"||g.challenge.status==="lost"){g.keys.clear();g.jumpQueued=false;}
         paintRelayRun(g,challengeGeometry);
       }
@@ -746,8 +754,8 @@
       if(e.type==="keydown"){game.keys.add(e.code);if(game.state&&e.code==="Space"&&!e.repeat)game.jumpQueued=true;}else game.keys.delete(e.code);
     }
     window.addEventListener("keydown",key,true);window.addEventListener("keyup",key,true);
-    function gameBlur(){if(game){game.keys.clear();game.previous=null;game.jumpQueued=false;}}
-    window.addEventListener("blur",gameBlur);document.addEventListener("visibilitychange",()=>{if(document.hidden)gameBlur();});
+    function gameBlur(){if(game){game.keys.clear();game.previous=null;game.jumpQueued=false;game.followView=null;}}
+    window.addEventListener("blur",gameBlur);document.addEventListener("visibilitychange",()=>{gameBlur();});
     document.addEventListener("mousemove",e=>{if(game?.locked&&game.state)gameAPI.look(game.state,e.movementX,e.movementY);});
     for(const canvas of [classicPicture,pbrPicture,$("picture-game")].filter(Boolean)){
       canvas.addEventListener("pointerdown",e=>{

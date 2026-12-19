@@ -242,6 +242,12 @@
     if(finite(bottom)&&bottom<s.bounds.floorY)result.y+=s.bounds.floorY-bottom;
     return result;
   }
-  root.motionCastV2GameMode=Object.freeze({create,look,step,camera,actor});
+  function follow(desired,previous,seconds){
+    const ray=desired.eye.map((v,i)=>v-desired.target[i]),safe=Math.hypot(...ray);
+    if(!finite(previous)||previous<0||safe<=previous||safe<1e-8)return {camera:desired,distance:safe};
+    const elapsed=clamp(num(seconds),0,.25), distance=safe+(previous-safe)*Math.exp(-elapsed/.16);
+    return {camera:{...desired,eye:desired.target.map((v,i)=>v+ray[i]*distance/safe)},distance};
+  }
+  root.motionCastV2GameMode=Object.freeze({create,look,step,camera,actor,follow});
   if(typeof module==="object"&&module.exports)module.exports=root.motionCastV2GameMode;
 })(typeof window==="object"?window:globalThis);
