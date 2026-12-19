@@ -12,7 +12,7 @@
   let textureBase=null,textureEdits=Object.create(null),texturePresets=[],textureControlKey="";
   try{texturePresets=textures.presets(JSON.parse(localStorage.getItem(textures.storageKey)||"[]"));}catch{}
   const editState=window.motionCastV2BlockingState,blockingSequence=window.motionCastV2BlockingSequence,dynamicBlocking=window.motionCastV2DynamicBlocking;
-  let renderJob=null,mp4URL="",axisDraft=null,assetJob=0,physical=null,materialReview=null,materialFrame=0,materialAbort=null;
+  let renderJob=null,mp4URL="",axisDraft=null,assetJob=0,physical=null,materialReview=null,materialAbort=null;
   const materialCache=new Map();
   const followups=window.motionCastV2Followups;
   let requestLog=[],sceneInputs=null,sceneExtras=null;
@@ -691,6 +691,7 @@
     if(ghost)ghostRaf=requestAnimationFrame(fly);
   }
   function enterGhost(){
+    resetMovementCamera();
     if(!draw||!lastCam||renderJob||take||sceneStack)return;
     setReferencePanel(false);closeTimingDraft();closeCameraDraft();stop();toggleMap(false);
     ghost=window.createGhostFlight(picture,lastCam,{onEscape:()=>leaveGhost()});
@@ -1117,6 +1118,63 @@
   const button=(id,fn)=>$(id).addEventListener("click",fn);
   const label=t=>(t/current.fps).toFixed(2)+" s";
   function stop(){playing=false;cancelAnimationFrame(raf);referenceVideo?.pause();$("play").textContent=take?.mode==="ready"?"Play take":"Play preview";}
+  const motionReview=window.motionCastV2MovementReview;
+  let movementScene=null, movementCamera=null;
+  const movementNode=id=>$("movement-"+id);
+  function resetMovementCamera(){
+    movementCamera=null;
+    const control=movementNode("camera");
+    control.setAttribute("aria-pressed","false");control.textContent="Lock preview camera";
+  }
+  function paintMovementCues(){
+    const parent=movementNode("cues");parent.replaceChildren();
+    for(const cue of motionReview.cues(current?.blockingSequence,movementNode("actor").value,current?.frames)){
+      const control=document.createElement("button");
+      control.type="button";control.dataset.frame=cue.frame;control.textContent=cue.label+" · "+label(cue.frame);
+      control.addEventListener("click",()=>{
+        if(take||renderJob||game||sceneStack)return;
+        stop();leaveGhost(false);closeTimingDraft();closeCameraDraft();update(cue.frame);
+        movementNode("status").textContent=cue.label+" at "+label(cue.frame)+". Inspect the pose; the marker is planned timing, not a contact measurement.";
+      });
+      parent.append(control);
+    }
+  }
+  function syncMovementReview(){
+    if(movementScene!==current){
+      movementScene=current;resetMovementCamera();
+      const actors=current?.blockingSequence?.actors??[];
+      const select=movementNode("actor");select.replaceChildren();
+      actors.forEach(actor=>{const option=document.createElement("option");option.value=actor.id;option.textContent=actorName(actor.id);select.append(option);});
+      select.disabled=!actors.length;
+      movementNode("note").textContent=actors.length?"Jump to authored phases and inspect feet and seat contact with a fixed preview. Export still uses the authored camera.":"Load the Film Loft movement demo to inspect its walk and sit.";
+      movementNode("status").textContent="";paintMovementCues();
+    }
+    if(movementCamera&&(take||renderJob||game||sceneStack||ghostPose||cameraDraft||timingDraft))resetMovementCamera();
+    movementNode("camera").disabled=!current?.blockingSequence||!draw||!!(take||renderJob||game||sceneStack||cameraDraft||timingDraft);
+    for(const control of movementNode("cues").children){
+      const active=Number(control.dataset.frame)===frame;
+      if(active)control.setAttribute("aria-current","step");else control.removeAttribute("aria-current");
+      control.disabled=!!(take||renderJob||game||sceneStack);
+    }
+  }
+  function initMovementReview(){
+    button("movement-demo",()=>{
+      if(take||renderJob||game||sceneStack){movementNode("status").textContent="Close the current take, rehearsal, export or scene stack before loading the demo.";return;}
+      const prompt="Create a 12-second scene in the Film Loft with Relay. Wide shot. Relay rises from the chair, walks to the sofa, and sits on the couch.";
+      $("scene").value=prompt;preview(prompt);
+    });
+    movementNode("actor").addEventListener("change",()=>{paintMovementCues();syncMovementReview();});
+    button("movement-camera",()=>{
+      if(!lastCam||!current?.blockingSequence||take||renderJob||game||sceneStack||cameraDraft||timingDraft)return;
+      stop();
+      const next=movementCamera?null:motionReview.cameraPose(lastCam);
+      leaveGhost(false);resetMovementCamera();movementCamera=next;
+      movementNode("camera").setAttribute("aria-pressed",String(!!next));
+      movementNode("camera").textContent=next?"Unlock preview camera":"Lock preview camera";
+      movementNode("status").textContent=next?"Preview camera locked. The authored camera and export are unchanged.":"Authored camera restored.";
+      update(frame);
+    });
+  }
   function update(frameIndex,lightFrame=null) {
     if(!current) return;
     if(game)leaveGame(false);gameSnapshot=null;
@@ -1128,7 +1186,7 @@
     if(mapDrag&&mapDrag.frame!==frame)cancelMapDrag(false);
     if(cameraDraft&&!draftSame(cameraDraft))closeCameraDraft();
     if(timingDraft&&!timingSame(timingDraft))closeTimingDraft();
-    $("seek").value=frame;
+    $("seek").value=frame;syncMovementReview();
     if(!$("perf-panel").hidden)$("perf-time").textContent=label(frame);
     const canPreviewLight=!!(current.sunTrack&&pbrLive);
     const lightAt=canPreviewLight&&Number.isInteger(lightFrame)?bound(lightFrame,0,current.frames-1):frame;
@@ -1180,7 +1238,7 @@
       const width=Math.round(Math.min(1280,720*a)),height=Math.round(width/a);
       const {cam:authored,people,baseCam}=previewMapSample(current,frame,shot,inField,!!stageDocs.field,readOffset);
       const angle=take?.mode==="paused"?take.draft:takeAPI.at(take,frame);
-      const cam=ghostPose?{...authored,...ghostPose}:takeAPI.camera(authored,angle);
+      const cam=movementCamera??(ghostPose?{...authored,...ghostPose}:takeAPI.camera(authored,angle));
       mapBase=baseCam;
       drawMap(authored,people,$("shot-map").hidden?room:propEdit.offset(room,props,Object.fromEntries(props.map(g=>[g.key,sceneOffset(g.key)]))));
       const options={width,height,time:lightAt/current.fps,characterAsset:rigAsset};
@@ -2183,9 +2241,16 @@
     finally{if(job===assetJob&&!renderJob){$("record-take").disabled=!draw;$("mp4-start").disabled=takeBusy()||!draw;}}
   }
   if($("material-open")){
-    const dialog=$("material-lab");
+    const dialog=$("material-lab"), orbit=$("material-orbit");
+    function renderOrbit(){
+      if(!materialReview||!dialog.open)return;
+      materialReview.render(orbit.valueAsNumber);
+      $("material-orbit-time").textContent=orbit.valueAsNumber.toFixed(2)+" s";
+    }
+    const sizeWatch=new ResizeObserver(renderOrbit);
+    orbit.addEventListener("input",renderOrbit);
     function stopMaterial(){
-      materialAbort?.abort();materialAbort=null;cancelAnimationFrame(materialFrame);materialReview?.dispose();materialReview=null;
+      materialAbort?.abort();materialAbort=null;sizeWatch.disconnect();orbit.disabled=true;materialReview?.dispose();materialReview=null;
     }
     button("material-open",async()=>{
       const asset=current?.catalogAsset;if(!asset)return;
@@ -2195,14 +2260,12 @@
       try {
         const {createMaterialReview}=await import("./v2-pbr-adapter.mjs");
         if(ctrl.signal.aborted)return;
-        const origin=performance.now();
         const result=await createMaterialReview($("material-canvas"),{assetURL:new URL(asset.url,document.baseURI).href,aspect:16/9,
           lightDirection:current.lightingDirection,signal:ctrl.signal});
         if(ctrl.signal.aborted){result.dispose();return;}
         materialReview=result;
         status.textContent=result.info.asset+" · "+result.info.texturedMaterialCount+" textured materials · CC0.";
-        const tick=t=>{if(materialReview!==result)return;result.render((t-origin)/1000);materialFrame=requestAnimationFrame(tick);};
-        materialFrame=requestAnimationFrame(tick);
+        orbit.value="0";orbit.disabled=false;sizeWatch.observe($("material-canvas"));renderOrbit();
       }catch(e){if(!ctrl.signal.aborted)status.textContent=e.message;}
     });
     button("material-close",()=>dialog.close());
@@ -2219,6 +2282,7 @@
   initTimingDraft();
   initGame();
   initReferenceVideo();
+  initMovementReview();
   initPerformancePanel();
   button("record-take",()=>takeCommand("start"));
   button("pause-take",()=>takeCommand(take?.mode==="paused"?"resume":"pause"));
