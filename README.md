@@ -18,6 +18,8 @@ Open `http://127.0.0.1:4173/`. The `dist/` directory is the complete static site
 3. Open **Scene Builder** to load original demo assets or choose your own supported GLB. Add copies and edit each one's position, rotation, and scale.
 4. Use **Reference video** to pick a local MP4 or WebM and compare it at the scene playhead. Apply changes yourself. Automatic video object detection and geometry reconstruction are not included here.
 
+Open **Scene tools and exports → Open Material Lab** to compare a bundled finish with and without physically based light. To reuse it on furniture, select a built-in object, open **Texture → Compare in Material Lab**, then apply the finish. The scene saves the texture, contrast, and scale; the lighting comparison stays in the Lab. The existing CC0 detail maps are bundled locally.
+
 **Privacy.** There is no upload backend. Reference clips are temporary in this tab and excluded from exports. Scene History and the GLB shelf use local browser storage; clearing site data can remove them. Rendered video exports contain the 3D scene, not the reference clip.
 
 **Limits.** Imported GLBs use bounded static geometry in the set preview. Textures and animations from uploaded GLBs aren't reproduced there. Game Mode is a temporary driving, flight, or actor rehearsal, not a recorded take. MP4 export requires supported local H.264 WebCodecs.

@@ -2192,7 +2192,7 @@
     const {group,reason}=textureTarget(),state=JSON.stringify([group?.key,reason,textureEdits[group?.key]]);
     if(textureControlKey===state)return;
     textureControlKey=state;
-    for(const id of ["texture-material","texture-contrast","texture-scale","texture-apply","texture-preset-name","texture-save","texture-presets"])
+    for(const id of ["texture-material","texture-contrast","texture-scale","texture-apply","texture-review","texture-preset-name","texture-save","texture-presets"])
       $(id).disabled=!group;
     $("texture-use").disabled=!group||!$("texture-presets").value;
     textureFields(textureEdits[group?.key]??textures?.defaults()??{material:"auto",contrast:1,scale:1});
@@ -2346,32 +2346,75 @@
     finally{if(job===assetJob&&!renderJob){$("record-take").disabled=!draw;$("mp4-start").disabled=takeBusy()||!draw;}}
   }
   if($("material-open")){
-    const dialog=$("material-lab"), orbit=$("material-orbit");
-    function renderOrbit(){
+    const dialog=$("material-lab"), orbit=$("material-orbit"), canvas=$("material-canvas");
+    const field=id=>$("surface-finish-"+id);
+    let mode="",target=null;
+    function finishSettings(){
+      return textures.settings({material:field("kind").value,contrast:field("contrast").valueAsNumber,scale:field("scale").valueAsNumber});
+    }
+    function renderMaterial(){
       if(!materialReview||!dialog.open)return;
-      materialReview.render(orbit.valueAsNumber);
-      $("material-orbit-time").textContent=orbit.valueAsNumber.toFixed(2)+" s";
+      if(mode==="finish"){
+        const angle=field("light").valueAsNumber,result=materialReview.render(finishSettings(),angle);
+        field("angle").textContent=angle+"°";
+        if(!result){$("material-status").textContent="The material renderer is unavailable.";return;}
+        const status=result.label+(result.hasTile?" · bundled detail texture · CC0.":" · plain color.");
+        if($("material-status").textContent!==status)$("material-status").textContent=status;
+      }else{
+        materialReview.render(orbit.valueAsNumber);
+        $("material-orbit-time").textContent=orbit.valueAsNumber.toFixed(2)+" s";
+      }
     }
-    const sizeWatch=new ResizeObserver(renderOrbit);
-    orbit.addEventListener("input",renderOrbit);
+    const sizeWatch=new ResizeObserver(renderMaterial);
+    orbit.addEventListener("input",renderMaterial);
+    for(const id of ["kind","contrast","scale","light"])field(id).addEventListener("input",renderMaterial);
     function stopMaterial(){
-      materialAbort?.abort();materialAbort=null;sizeWatch.disconnect();orbit.disabled=true;materialReview?.dispose();materialReview=null;
+      materialAbort?.abort();materialAbort=null;sizeWatch.disconnect();orbit.disabled=true;
+      materialReview?.dispose();materialReview=null;target=null;
     }
-    button("material-open",async()=>{
-      const asset=current?.catalogAsset;if(!asset)return;
-      stop();stopMaterial();dialog.showModal();
+    async function openMaterial(view,fromSelection=false){
+      const finish=view==="finish",asset=current?.catalogAsset;
+      if(!finish&&!asset||dialog.open)return;
+      stop();stopMaterial();mode=view;
+      const status=$("material-status");
+      $("material-title").textContent=finish?"Material Lab":"Textured asset preview";
+      canvas.setAttribute("aria-label",finish?"Color and grain compared with a physically lit material swatch":"Three.js physically based asset preview");
+      field("options").hidden=field("labels").hidden=!finish;
+      $("material-orbit-controls").hidden=$("glass-material-credits").hidden=finish;
+      if(finish){
+        const group=fromSelection?textureTarget().group:null, chosen=group?readTexture():null;
+        target=group?{plan:current,key:group.key}:null;
+        field("kind").value=chosen?.material&&chosen.material!=="auto"?chosen.material:"wood";
+        field("contrast").value=chosen?.contrast??1;field("scale").value=chosen?.scale??1;
+        field("light").value=35;field("apply").hidden=!target;field("apply").disabled=true;
+      }
+      dialog.showModal();
       const ctrl=new AbortController();materialAbort=ctrl;
-      const status=$("material-status");status.textContent="Loading real glass and texture maps…";
+      status.textContent=finish?"Loading the surface comparison…":"Loading real glass and texture maps…";
       try {
-        const {createMaterialReview}=await import("./v2-pbr-adapter.mjs");
-        if(ctrl.signal.aborted)return;
-        const result=await createMaterialReview($("material-canvas"),{assetURL:new URL(asset.url,document.baseURI).href,aspect:16/9,
-          lightDirection:current.lightingDirection,signal:ctrl.signal});
-        if(ctrl.signal.aborted){result.dispose();return;}
+        const adapter=await import("./v2-pbr-adapter.mjs");
+        if(ctrl.signal.aborted||!dialog.open)return;
+        const result=finish
+          ?adapter.createSurfaceFinishReview(canvas,{atlas:window.motionCastV2TextureMaps})
+          :await adapter.createMaterialReview(canvas,{assetURL:new URL(asset.url,document.baseURI).href,aspect:16/9,
+            lightDirection:current.lightingDirection,signal:ctrl.signal});
+        if(ctrl.signal.aborted||!dialog.open){result.dispose();return;}
         materialReview=result;
-        status.textContent=result.info.asset+" · "+result.info.texturedMaterialCount+" textured materials · CC0.";
-        orbit.value="0";orbit.disabled=false;sizeWatch.observe($("material-canvas"));renderOrbit();
+        if(finish)field("apply").disabled=false;
+        else {
+          status.textContent=result.info.asset+" · "+result.info.texturedMaterialCount+" textured materials · CC0.";
+          orbit.value="0";orbit.disabled=false;
+        }
+        sizeWatch.observe(canvas);renderMaterial();
       }catch(e){if(!ctrl.signal.aborted)status.textContent=e.message;}
+    }
+    button("material-open",()=>openMaterial("glass"));
+    button("material-finish-open",()=>openMaterial("finish"));
+    button("texture-review",()=>openMaterial("finish",true));
+    button("surface-finish-apply",()=>{
+      const value=finishSettings();
+      if(!target||target.plan!==current||textureTarget().group?.key!==target.key||!value)return;
+      dialog.close();applyTexture(value);
     });
     button("material-close",()=>dialog.close());
     dialog.addEventListener("close",stopMaterial);

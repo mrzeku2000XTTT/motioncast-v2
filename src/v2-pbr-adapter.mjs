@@ -1,6 +1,7 @@
 /* Separate local material stage for Mesh/PBR review. Does not change editor geometry. */
 import * as THREE from './pbr-vendor/build/three.module.min.js';
 import {GLTFLoader} from './pbr-vendor/examples/jsm/loaders/GLTFLoader.js';
+import {finishProfiles,surfaceFinishTile} from './v2-surface-finish.mjs';
 
 const bundledAsset = new URL('./pbr-vendor/assets/GlassVaseFlowers.glb', import.meta.url);
 const MAX_ASSET_BYTES = 24 * 1024 * 1024;
@@ -289,6 +290,99 @@ function v2Background(lighting,look) {
   texture.magFilter=texture.minFilter=THREE.LinearFilter;
   texture.needsUpdate=true;
   return texture;
+}
+
+/** An isolated, real Three.js color-versus-light comparison using the editor's local atlas. */
+export function createSurfaceFinishReview(canvas,{atlas}={}) {
+  const params={antialias:true,alpha:false,depth:true,preserveDrawingBuffer:true,powerPreference:"high-performance"};
+  const context=canvas?.getContext?.("webgl2",params);
+  if(!context||context.isContextLost())throw Error("WebGL 2 is unavailable. You can still edit and apply furniture textures.");
+  const scene=new THREE.Scene();
+  const reference=new THREE.MeshBasicMaterial();
+  const lit=new THREE.MeshStandardMaterial({metalness:0});
+  let renderer,tiles=null,colorMap=null,bumpMap=null,lastKey="",lastScale=-1,lastAngle=NaN;
+  let disposed=false,lastWidth=0,lastHeight=0;
+  function dispose() {
+    if(disposed)return;
+    disposed=true;
+    tiles?.dispose();reference.dispose();lit.dispose();
+    colorMap?.dispose();bumpMap?.dispose();
+    renderer?.dispose();
+  }
+  try {
+    renderer=new THREE.WebGLRenderer({canvas,context,...params});
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+    renderer.toneMapping=THREE.AgXToneMapping;
+    renderer.toneMappingExposure=1.08;
+    scene.background=new THREE.Color(0x172225);
+    const ambient=new THREE.HemisphereLight(0xd2e7ff,0x595654,1.0);
+    const key=new THREE.DirectionalLight(0xffe2c5,3.0);
+    scene.add(ambient,key);
+    // Do not bake an environment cubemap for a small on-demand swatch.
+    // Direct directional and hemisphere lights give the PBR side reflectance
+    // and normal detail without starting a costly offscreen GPU workload.
+
+    const shape=new THREE.Shape();
+    shape.moveTo(-.58,-.49);shape.lineTo(.58,-.49);shape.lineTo(.58,.49);
+    shape.lineTo(-.58,.49);shape.closePath();
+    tiles=new THREE.ExtrudeGeometry(shape,{depth:.13,bevelEnabled:true,bevelSize:.085,bevelThickness:.10,bevelSegments:3,steps:1});
+    const position=tiles.getAttribute("position"),uv=tiles.getAttribute("uv");
+    for(let i=0;i<uv.count;i++)uv.setXY(i,(position.getX(i)+.68)/1.36,(position.getY(i)+.60)/1.2);
+    uv.needsUpdate=true;
+    for(const [x,material] of [[-.82,reference],[.82,lit]]) {
+      const chip=new THREE.Mesh(tiles,material);
+      chip.position.x=x;chip.rotation.set(.14,-.17,0);
+      scene.add(chip);
+    }
+    const camera=new THREE.PerspectiveCamera(34,1,.1,50);
+    function makeMap(data,size) {
+      const map=new THREE.DataTexture(data,size,size);
+      map.wrapS=map.wrapT=THREE.RepeatWrapping;
+      map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;
+      map.generateMipmaps=true;map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+      map.needsUpdate=true;
+      return map;
+    }
+    function render(settings={},angle=35) {
+      if(disposed||context.isContextLost())return false;
+      const material=Object.hasOwn(finishProfiles,settings.material)?settings.material:"wood";
+      const contrast=lower(settings.contrast,0,2,1),scale=lower(settings.scale,.33,3,1);
+      const spec=finishProfiles[material],materialKey=material+":"+contrast;
+      const width=Math.max(1,Math.round(canvas.clientWidth||canvas.width||640));
+      const height=Math.max(1,Math.round(canvas.clientHeight||canvas.height||360));
+      const azimuth=lower(angle,-75,75,35)*Math.PI/180;
+      if(materialKey===lastKey&&scale===lastScale&&width===lastWidth&&height===lastHeight&&azimuth===lastAngle)
+        return {label:spec.label,hasTile:!!colorMap};
+      if(materialKey!==lastKey) {
+        const tile=surfaceFinishTile(material,atlas,contrast);
+        colorMap?.dispose();bumpMap?.dispose();
+        colorMap=tile?makeMap(tile.data,tile.size):null;bumpMap=tile?makeMap(tile.height,tile.size):null;
+        reference.map=lit.map=colorMap;lit.bumpMap=bumpMap;
+        reference.color.setHex(spec.color);lit.color.copy(reference.color);
+        lit.roughness=spec.roughness;lit.bumpScale=spec.bump*contrast;
+        reference.needsUpdate=lit.needsUpdate=true;
+        lastKey=materialKey;lastScale=-1;
+      }
+      if(scale!==lastScale) {
+        const repeat=material==="plaster"?.68:material==="concrete"?1.45:1;
+        colorMap?.repeat.set(scale*repeat,scale*repeat);
+        bumpMap?.repeat.set(scale*repeat,scale*repeat);
+        lastScale=scale;
+      }
+      if(width!==lastWidth||height!==lastHeight) {
+        renderer.setSize(width,height,false);
+        camera.aspect=width/height;
+        camera.position.set(0,.25,Math.max(2.7,5.25/camera.aspect));
+        camera.lookAt(0,0,0);camera.updateProjectionMatrix();
+        lastWidth=width;lastHeight=height;
+      }
+      lastAngle=azimuth;
+      key.position.set(4*Math.sin(azimuth),1.75,4*Math.cos(azimuth));
+      renderer.render(scene,camera);
+      return {label:spec.label,hasTile:!!colorMap};
+    }
+    return {render,dispose};
+  }catch(error){dispose();throw error;}
 }
 
 function installPBRGeometry(room,packed) {

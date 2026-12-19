@@ -79,6 +79,14 @@
     return 0;
   }
   const materialUV=Object.freeze({1:[2.0,.54],2:[3.0,3.2],3:[.97,.97],4:[2.1,2.1],5:[.31,.31]});
+  function finishFor(o,material) {
+    if(o.type==="local-mesh"||o.type==="shelf-mesh")return 0;
+    if(typeof o.surfaceTexture==="string"&&Object.hasOwn(materialIds,o.surfaceTexture))return material;
+    const name=typeof o.name==="string"?o.name.toLowerCase():"";
+    if(/\b(emitter|light strip|neon tube|led strip|screen glow)\b/.test(name))return 8;
+    if(/\b(metal|chrome|brass|steel|aluminium|aluminum|copper|iron|titanium|gunmetal)\b/.test(name))return 7;
+    return material||6;
+  }
   // Photo weave and pores are finer than the authored fallback. Repeat them
   // less densely so mipmapping doesn't erase the detail at normal framing.
   const photographicUV=Object.freeze({2:[.71,.71],4:[.74,.74]});
@@ -129,7 +137,7 @@
     for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])
       face([side(0,x,1,y,2,z),side(1,y,0,x,2,z),side(2,z,0,x,1,y)]);
   }
-  function compile(doc,textured=false,imageMapped=null) {
+  function compile(doc,textured=false,imageMapped=null,rich=false) {
     const l=doc.lighting || {};
     const sun=unit(vec(l.sun_direction??[-.5,.8,.4],3,"Sun direction"),[0,1,0]);
     const sunColor=rgb(l.sun_color??[1,.97,.91],"Sun color");
@@ -146,6 +154,7 @@
       const center=vec(o.center??[0,0,0],3,label+" center");
       const color=rgb(o.color??[.5,.5,.5],label+" color");
       const material=textured?materialFor(o):0;
+      const finish=rich?finishFor(o,material):0;
       const surfaceShift=material?surfaceSeed(o.name):null;
       const surfaceScale=Number.isFinite(o.surfaceScale)?clamp(o.surfaceScale,.33,3):1;
       // A contrast control for sampled albedo detail; not a roughness/specular map.
@@ -162,7 +171,11 @@
         const shade=color.map((v,i)=>clamp(v*(ambient[i]*ambColor[i]+diffuse*key[i]*sunColor[i]),0,1));
         if(textured) {
           const uv=material?surfaceCoords(o,a,b,c,material,surfaceShift,detailContrast,surfaceScale,hasImage):()=>[0,0,0,1];
-          out.push(...aa,...shade,...uv(a),...bb,...shade,...uv(b),...cc,...shade,...uv(c));
+          if(rich){
+            // One flat normal per face; the original baked diffuse and color stay intact.
+            const response=[...normal,finish];
+            out.push(...aa,...shade,...uv(a),...response,...bb,...shade,...uv(b),...response,...cc,...shade,...uv(c),...response);
+          }else out.push(...aa,...shade,...uv(a),...bb,...shade,...uv(b),...cc,...shade,...uv(c));
         } else out.push(...aa,...shade,...bb,...shade,...cc,...shade);
       };
       const quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d);};
@@ -175,7 +188,11 @@
           const normal=unit(cross(minus(b,a),minus(c,a)),[0,1,0]), nd=dot(normal,sun);
           const diffuse=l.double_sided?Math.abs(nd):Math.max(0,nd);
           const shade=color.map((v,i)=>clamp(v*(ambient[i]*ambColor[i]+diffuse*key[i]*sunColor[i]),0,1));
-          if(textured)out.push(...a,...shade,0,0,0,1,...b,...shade,0,0,0,1,...c,...shade,0,0,0,1);
+          if(rich){
+            const neutral=[0,0,0,1,0,0,1,0];
+            out.push(...a,...shade,...neutral,...b,...shade,...neutral,...c,...shade,...neutral);
+          }
+          else if(textured)out.push(...a,...shade,0,0,0,1,...b,...shade,0,0,0,1,...c,...shade,0,0,0,1);
           else out.push(...a,...shade,...b,...shade,...c,...shade);
         }
       } else if(o.type==="plane") {
@@ -286,6 +303,74 @@
         }
       }
       gl_FragColor=vec4(mix(albedo,fogColor,fog),1.0);`);
+  // The rich pass keeps one atlas sample per mapped pixel. At large scales,
+  // material colors still read as authored; grain also modulates the shine.
+  const vertexRich=vertexTextured
+    .replace("attribute vec4 surface;","attribute vec4 surface;\n    attribute vec4 finish;\n    varying mediump vec4 response;\n    varying mediump vec3 fromCamera;")
+    .replace("surfaceDetail=surface;","surfaceDetail=surface;\n      response=finish;\n      fromCamera=p/max(1.0,max(abs(p.x),max(abs(p.y),abs(p.z)))/8192.0);");
+  const fragmentRich=fragmentWorld.replace("uniform vec3 fogColor;",`uniform vec3 fogColor;
+    uniform sampler2D surfacePatterns;
+    uniform vec3 finishSun, finishKey;
+    varying mediump vec4 surfaceDetail, response;
+    varying mediump vec3 fromCamera;`)
+    .replace("gl_FragColor=vec4(mix(shade,fogColor,fog),1.0);",`
+      vec3 color=shade;
+      float kind=response.w;
+      if(kind>.5){
+        // Rescale before the dot product, including when fragment highp
+        // isn't available. Vertex scaling also keeps the varying finite.
+        vec3 aim=-fromCamera;
+        aim/=max(.001,max(abs(aim.x),max(abs(aim.y),abs(aim.z))));
+        vec3 V=aim*inversesqrt(max(.0001,dot(aim,aim)));
+        vec3 N=response.xyz;
+        if(dot(N,V)<0.0) N=-N;
+        float facing=max(0.0,dot(N,V));
+        float grazing=1.0-facing;
+        float warmSky=.66+.34*N.y;
+        float grain=0.0;
+        float gloss=18.0, reflectance=.046;
+        vec3 reflectionTint=vec3(1.0);
+        if(kind<5.5){
+          vec4 detail=texture2D(surfacePatterns,surfaceDetail.xy)-.5;
+          if(kind<1.5){
+            grain=detail.r;
+            color*=vec3(1.0)+grain*surfaceDetail.w*vec3(.81,.70,.55);
+            gloss=22.0; reflectance=.085;
+          } else if(kind<2.5){
+            grain=detail.g;
+            color*=1.0+grain*surfaceDetail.w*.56;
+            gloss=10.0; reflectance=.028;
+            color+=vec3(.035,.041,.047)*grazing*grazing*min(vec3(1.0),shade*2.7);
+          } else if(kind<3.5){
+            grain=detail.b;
+            color*=1.0+grain*surfaceDetail.w*.54;
+            gloss=9.0; reflectance=.018;
+          } else if(kind<4.5){
+            grain=detail.a;
+            color*=1.0+grain*surfaceDetail.w*.54;
+            gloss=24.0; reflectance=.13;
+            reflectionTint=vec3(1.0,.88,.73);
+          } else {
+            grain=detail.b;
+            color*=1.0+grain*surfaceDetail.w*.25;
+            gloss=8.0; reflectance=.013;
+          }
+        } else if(kind>7.5){
+          // A visible lighting fixture is self-bright, not a fake light source.
+          color+=.17*shade;
+          reflectance=.0;
+        } else if(kind>6.5){
+          gloss=38.0; reflectance=.20;
+          reflectionTint=mix(vec3(.78,.88,.97),min(vec3(1.0),shade*2.6),.55);
+        }
+        float keyFacing=max(0.0,dot(N,finishSun));
+        vec3 halfway=V+finishSun;
+        float nDotH=clamp(dot(N,halfway)*inversesqrt(max(1e-4,dot(halfway,halfway))),0.0,1.0);
+        float sheen=pow(nDotH,gloss)*keyFacing*(.64+.36*facing);
+        color*=.88+.16*warmSky;
+        color+=reflectionTint*finishKey*reflectance*(sheen*(1.0+grain*.52)+.10*grazing*grazing*warmSky);
+      }
+      gl_FragColor=vec4(mix(clamp(color,0.0,1.0),fogColor,fog),1.0);`);
   // Local, mipmapped data texture: R wood, G cloth, B mineral, A leather.
   // Alpha carries pore variation only; no scene opacity is changed.
   const patternSize=128, tau=Math.PI*2;
@@ -381,6 +466,86 @@
     varying mediump float height;
     void main(void) { gl_FragColor=vec4(mix(skyTop,skyBottom,height),1.0); }`;
 
+  // Bounded, depth-tested contact shading on actual floor planes. This is
+  // deliberately neither a shadow map nor a light source; floating pieces and
+  // ungrounded scenery don't cast a contact mark.
+  function contactGeometry(objects) {
+    const valid3=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+    const floors=objects.filter(o=>o?.type==="plane"&&valid3(o.center)&&Array.isArray(o.size)&&
+      o.size.length===2&&o.size.every(x=>Number.isFinite(x)&&x>=2.5));
+    if(!floors.length)return new Float32Array();
+    const marks=[];
+    for(const o of objects){
+      if(!o||!valid3(o.center)||!["box","cylinder"].includes(o.type))continue;
+      const [w,h,d]=o.type==="box"?(Array.isArray(o.size)?o.size:[]):[2*o.radius,o.height,2*o.radius];
+      if(![w,h,d].every(x=>Number.isFinite(x)&&x>=.045)||Math.max(w,d)>6.5||w*d<.075||h<.14)continue;
+      const [x,y,z]=o.center,bottom=y-h/2;
+      const yaw=(Number.isFinite(o.yaw)?o.yaw:0)*Math.PI/180, rx=w*.55+.11, rz=d*.55+.11;
+      let support=null;
+      for(const f of floors){
+        const [cx,cy,cz]=f.center;
+        const gap=bottom-cy,t=-(Number.isFinite(f.yaw)?f.yaw:0)*Math.PI/180,fc=Math.cos(t),fs=Math.sin(t);
+        const lx=(x-cx)*fc+(z-cz)*fs,lz=(z-cz)*fc-(x-cx)*fs;
+        const c=Math.abs(Math.cos(yaw+t)),s=Math.abs(Math.sin(yaw+t));
+        if(gap>=-.035&&gap<=.19&&Math.abs(lx)+rx*c+rz*s<=f.size[0]/2&&
+          Math.abs(lz)+rx*s+rz*c<=f.size[1]/2&&(!support||cy>support.center[1]))support=f;
+      }
+      if(!support)continue;
+      const gap=Math.max(0,bottom-support.center[1]),alpha=.30*(1-.58*gap/.19);
+      marks.push([x,support.center[1]+.003,z,Math.cos(yaw),Math.sin(yaw),rx,rz,alpha,w*d]);
+    }
+    marks.sort((a,b)=>b[8]-a[8]);
+    const out=[];
+    for(const [x,y,z,c,s,rx,rz,alpha] of marks.slice(0,24)){
+      for(const [u,v] of [[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]]){
+        out.push(x+u*rx*c+v*rz*s,y,z+v*rz*c-u*rx*s,u,v,alpha);
+      }
+    }
+    return new Float32Array(out);
+  }
+  const fragmentContact=fragmentWorld.replace("gl_FragColor=vec4(mix(shade,fogColor,fog),1.0);",`
+      float alpha=(1.0-smoothstep(.16,1.0,length(shade.xy)))*shade.z*(1.0-fog);
+      gl_FragColor=vec4(.045,.052,.067,alpha);`);
+  function createContacts(gl,objects) {
+    const buffer=gl.createBuffer();
+    if(!buffer)return null;
+    let program;
+    try{program=shaderProgram(gl,vertexWorld,fragmentContact);}
+    catch{gl.deleteBuffer(buffer);return null;}
+    const uniforms=Object.fromEntries(["localOffset","localPivot","localRotation","eye","cameraRight",
+      "cameraUp","cameraForward","perspective","fogValues"].map(n=>[n,gl.getUniformLocation(program,n)]));
+    const point=gl.getAttribLocation(program,"point"),shade=gl.getAttribLocation(program,"color");
+    const nil=[0,0,0],unturned=[1,0,0];
+    let count=0;
+    function update(visible){
+      const data=contactGeometry(visible);
+      count=data.length/6;
+      if(!count)return;
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+    }
+    gl.useProgram(program);
+    gl.uniform3fv(uniforms.localOffset,nil);gl.uniform3fv(uniforms.localPivot,nil);gl.uniform3fv(uniforms.localRotation,unturned);
+    update(objects);
+    return {
+      update,
+      draw(eye,right,up,forward,focal,aspect,near,far,fogNear,fogFar,fogStrength){
+        if(!count)return;
+        const w=uniforms;
+        gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+        gl.enableVertexAttribArray(point);gl.enableVertexAttribArray(shade);
+        gl.vertexAttribPointer(point,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(shade,3,gl.FLOAT,false,24,12);
+        gl.uniform3fv(w.eye,eye);gl.uniform3fv(w.cameraRight,right);gl.uniform3fv(w.cameraUp,up);gl.uniform3fv(w.cameraForward,forward);
+        gl.uniform4f(w.perspective,focal/aspect,focal,(far+near)/(far-near),-2*far*near/(far-near));
+        gl.uniform3f(w.fogValues,fogNear,1/(fogFar-fogNear),fogStrength);
+        gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+        gl.drawArrays(gl.TRIANGLES,0,count);
+        gl.depthMask(true);gl.disable(gl.BLEND);
+        gl.disableVertexAttribArray(point);gl.disableVertexAttribArray(shade);
+      },
+      dispose(){gl.deleteBuffer(buffer);gl.deleteProgram(program);}
+    };
+  }
   function createWorldRenderer(canvas,doc,options={}) {
     if (!canvas || typeof canvas.getContext!=="function") throw new Error("A canvas is needed for rendering.");
     if (!doc || typeof doc!=="object") throw new Error("A scene document is required.");
@@ -398,15 +563,19 @@
     const gl=canvas.getContext("webgl",opts)||canvas.getContext("experimental-webgl",opts);
     if (!gl) throw new Error("WebGL is unavailable. Enable hardware acceleration or use a supported browser.");
     let patterns=doc.materialTextures!==false?patternTexture(gl,doc.materialTextures!=="procedural"):null,world;
-    try{world=shaderProgram(gl,patterns?vertexTextured:vertexWorld,patterns?fragmentTextured:fragmentWorld);}
+    let rich=false;
+    if(patterns&&!options.interactive&&doc.materialShading!==false){
+      try{world=shaderProgram(gl,vertexRich,fragmentRich);rich=true;}catch{/* older WebGL drivers retain the legacy textured pass */}
+    }
+    try{world??=shaderProgram(gl,patterns?vertexTextured:vertexWorld,patterns?fragmentTextured:fragmentWorld);}
     catch(err){
       if(!patterns)throw err;
       gl.deleteTexture(patterns.texture);patterns=null;
       world=shaderProgram(gl,vertexWorld,fragmentWorld);
     }
-    const stride=patterns?10:6;
+    const stride=rich?14:patterns?10:6;
     let geometry;
-    try{geometry=compile({...doc,objects},!!patterns,patterns?.mapped);}
+    try{geometry=compile({...doc,objects},!!patterns,patterns?.mapped,rich);}
     catch(err){if(patterns)gl.deleteTexture(patterns.texture);gl.deleteProgram(world);throw err;}
     let sky;
     try {sky=shaderProgram(gl,vertexSky,fragmentSky);}
@@ -428,7 +597,17 @@
     const worldPoint=gl.getAttribLocation(world,"point"), worldColor=gl.getAttribLocation(world,"color");
     const worldSurface=patterns?gl.getAttribLocation(world,"surface"):-1;
     const sampler=patterns?gl.getUniformLocation(world,"surfacePatterns"):null;
+    const finishAttrib=rich?gl.getAttribLocation(world,"finish"):-1;
+    if(rich){
+      const direction=unit(vec(l.sun_direction??[-.5,.8,.4],3,"Sun direction"),[0,1,0]);
+      const key=Array.isArray(l.key)?l.key:[l.key??.70,l.key??.70,l.key??.70];
+      const tint=rgb(l.sun_color??[1,.97,.91],"Sun color");
+      gl.useProgram(world);
+      gl.uniform3fv(gl.getUniformLocation(world,"finishSun"),direction);
+      gl.uniform3fv(gl.getUniformLocation(world,"finishKey"),tint.map((c,i)=>c*clamp(key[i],0,1.5)));
+    }
     const cast=window.createMotionCastCharacterDrawer?.(gl,worldPoint,worldColor,l);
+    const contacts=rich?createContacts(gl,objects??[]):null;
     const skyPoint=gl.getAttribLocation(sky,"point");
     const w={};
     for(const name of ["localOffset","localPivot","localRotation","eye","cameraRight","cameraUp","cameraForward","perspective","fogColor","fogValues"])
@@ -439,9 +618,10 @@
     let props=doc.objects??[],vehicle=null,vehicleBuffer=null,transientBuffer=null,transientCount=0;
     function uploadWorld(nextProps,active=null) {
       const visible=nextProps.filter(o=>o.type!=="local-mesh"&&(!active||o.shelfId!==active));
-      const next=compile({lighting:l,objects:visible},!!patterns,patterns?.mapped);
+      const next=compile({lighting:l,objects:visible},!!patterns,patterns?.mapped,rich);
       gl.bindBuffer(gl.ARRAY_BUFFER,worldBuffer);
       gl.bufferData(gl.ARRAY_BUFFER,next,gl.DYNAMIC_DRAW);geometry=next;
+      contacts?.update(visible);
     }
     function draw(cam,size) {
       if(disposed) throw new Error("This renderer was disposed.");
@@ -500,6 +680,10 @@
         gl.enableVertexAttribArray(worldSurface);
         gl.vertexAttribPointer(worldSurface,4,gl.FLOAT,false,stride*4,24);
       }
+      if(finishAttrib>=0){
+        gl.enableVertexAttribArray(finishAttrib);
+        gl.vertexAttribPointer(finishAttrib,4,gl.FLOAT,false,stride*4,40);
+      }
       gl.uniform3fv(w.localOffset,[0,0,0]);gl.uniform3fv(w.localPivot,[0,0,0]);gl.uniform3fv(w.localRotation,[1,0,0]);gl.uniform3fv(w.eye,eye);gl.uniform3fv(w.cameraForward,forward);
       gl.uniform3fv(w.cameraRight,right);gl.uniform3fv(w.cameraUp,up);
       gl.uniform4f(w.perspective,focal/aspect,focal,(far+near)/(far-near),-2*far*near/(far-near));
@@ -509,6 +693,10 @@
       if(worldSurface>=0){
         gl.disableVertexAttribArray(worldSurface);
         gl.vertexAttrib4f(worldSurface,0,0,0,1);
+      }
+      if(finishAttrib>=0){
+        gl.disableVertexAttribArray(finishAttrib);
+        gl.vertexAttrib4f(finishAttrib,0,0,1,0);
       }
       if(transientCount){
         gl.bindBuffer(gl.ARRAY_BUFFER,transientBuffer);
@@ -536,6 +724,7 @@
       }
       cast?.draw(size?.characterAsset,size?.characters,size?.time);
       gl.disableVertexAttribArray(worldPoint);gl.disableVertexAttribArray(worldColor);
+      contacts?.draw(eye,right,up,forward,focal,aspect,near,far,fogNear,fogFar,fogStrength);
     }
     draw.setLocalOffset=(dx,dz)=>{localShift=[dx,0,dz];localPivot=[0,0,0];localTurn=[1,0,0];};
     draw.setLocalTransform=(o,g)=>{
@@ -584,11 +773,13 @@
       if(disposed) return;
       disposed=true;
       cast?.dispose();
+      contacts?.dispose();
       if(patterns)gl.deleteTexture(patterns.texture);
       gl.deleteBuffer(worldBuffer);gl.deleteBuffer(skyBuffer);if(modelBuffer)gl.deleteBuffer(modelBuffer);if(vehicleBuffer)gl.deleteBuffer(vehicleBuffer);if(transientBuffer)gl.deleteBuffer(transientBuffer);
       gl.deleteProgram(world);gl.deleteProgram(sky);
     };
     draw.supportsFurnitureTextures=!!patterns;
+    draw.supportsRichMaterials=rich;
     draw.imageMappedSurfaces=Object.freeze(Object.keys(materialIds).filter(k=>patterns?.mapped[materialIds[k]]));
     return draw;
   }

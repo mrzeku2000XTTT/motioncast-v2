@@ -421,8 +421,8 @@ test("release demo buttons prefill only, keep the active timeline, and restore t
   $('scene').value="Unsent draft";
   $('release-latest').emit("click");
   assert.equal($('result').hidden,true);
-  assert.match($('scene').value,/10-second (?:empty )?scene/);
-  assert.match($('release-message').textContent,/V101.*Generate Scene/);
+  assert.match($('scene').value,/12-second empty scene in the Film Loft/);
+  assert.match($('release-message').textContent,/V102.*Generate Scene/);
   assert.equal(h.sharedStorage.size,0);
   $('release-restore').emit("click");
   assert.equal($('scene').value,"Unsent draft");
