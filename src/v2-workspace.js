@@ -432,7 +432,7 @@
       return [{...row,vehicleKey:"vehicle:"+row.id,size:asset.size.map(n=>Math.max(.05,n*row.scale))}];
     });
   }
-  const relayRun=window.motionCastV2RelayRun;
+  const relayRun=window.motionCastV2RelayRun, gameQuality=window.motionCastV2GameQuality;
   const relayRunPrompt="Create a 12-second Film Loft scene with Relay only. Wide shot.";
   function paintRelayRun(g,geometry=false){
     const run=g.challenge;
@@ -539,7 +539,8 @@
     else {
       if(g.vehicle)draw.vehiclePose(vehicleVisual(g));
       const p=gameSample(g,g);
-      draw(p.cam,{...g.options,characters:p.people});
+      const size=g.quality&&gameQuality.resolution(g.options,g.quality);
+      draw(p.cam,{...g.options,...size,characters:p.people});
     }
   }
   function gameStatus(text){
@@ -624,7 +625,11 @@
     const g=game;if(!g)return;
     if(!draw||current!==g.plan){leaveGame(false);return;}
     const elapsed=g.previous==null||document.hidden?0:Math.max(0,(ts-g.previous)/1000);
-    const dt=Math.min(.05,elapsed);g.previous=ts;
+    const dt=Math.min(.075,elapsed);g.previous=ts;
+    if(g.quality&&gameQuality.sample(g.quality,elapsed)){
+      const size=gameQuality.resolution(g.options,g.quality);
+      $("game-fps").textContent=g.quality.fps+" FPS"+(size?" · "+size.height+"p preview":"");
+    }
     const any=(...codes)=>codes.some(c=>g.keys.has(c));
     try {
       if(g.vehicle){
@@ -636,9 +641,11 @@
         vehicleView(g,dt);
       }else if(g.state&&(!g.challenge||g.challenge.status==="active")){
         const wasGrounded=g.state.grounded;
-        gameAPI.step(g.state,{forward:Number(any("KeyW","ArrowUp"))-Number(any("KeyS","ArrowDown")),
+        const input={forward:Number(any("KeyW","ArrowUp"))-Number(any("KeyS","ArrowDown")),
           strafe:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft")),run:any("ShiftLeft","ShiftRight"),
-          jump:!!g.jumpQueued,crouch:any("KeyC")},dt);
+          jump:!!g.jumpQueued,crouch:any("KeyC")};
+        const slices=gameQuality?gameQuality.physicsSlices(elapsed):[dt];
+        for(const slice of slices)gameAPI.step(g.state,input,slice);
         if(dt>0)g.jumpQueued=false;
         if(wasGrounded&&!g.state.grounded)g.jumpCount=(g.jumpCount||0)+1;
         if(!wasGrounded&&g.state.grounded)g.landCount=(g.landCount||0)+1;
@@ -651,10 +658,13 @@
       }
       paintGame(g);
       const meter=$("game-meters");
+      if(g.meterAt===undefined||ts-g.meterAt>=120){
+      g.meterAt=ts;
       meter.dataset.jumps=String(g.jumpCount||0);meter.dataset.landings=String(g.landCount||0);meter.dataset.peak=String(g.maxJumpHeight||0);
       const v=g.vehicle;
       meter.textContent=v?Math.abs(v.state.speed??0).toFixed(1)+" m/s"+(v.row.controlMode==="fly"?" · "+Math.max(0,v.state.y-(v.state.bounds?.floorY??0)).toFixed(1)+" m above floor":"")+(v.blocked>.45?" · Path blocked":""):
         g.state?g.state.distance.toFixed(2)+" m walked"+(!g.state.grounded?" · Airborne":g.state.crouch>.45?" · Crouched":""):"";
+      }
     } catch(error){leaveGame();$("player-error").textContent="Game Mode stopped: "+error.message;return;}
     if(game===g)gameRaf=requestAnimationFrame(stepGame);
   }
@@ -665,6 +675,8 @@
     const propEntries=(snap.groups??[]).map(g=>({...propEdit.movedEntry(g,sceneOffset(g.key)),indices:g.indices}));
     const collisionRoom=snap.groups?.length?propEdit.offset(snap.room,snap.groups,Object.fromEntries(snap.groups.map(g=>[g.key,sceneOffset(g.key)]))):snap.room;
     const g={...snap,id:null,state:null,vehicle:null,vehicles,positions:new Map(),collisionRoom,propEntries,frame,plan:current,canvas:picture,keys:new Set(),pointer:null,previous:null,locked:false,enteredFullscreen:false};
+    if(!snap.stack&&gameQuality)g.quality=gameQuality.create($("game-quality").value);
+    $("game-quality").disabled=!g.quality;$("game-fps").textContent="";
     game=g;$("player").classList.add("game-active");$("game-hud").hidden=false;
     $("game-pick").replaceChildren(new Option("Choose what to play",""),...snap.people.map(p=>new Option(snap.cast?.find(a=>a.id===p.id)?.name||actorName(p.id),p.id)),
       ...vehicles.map(v=>new Option((v.controlMode==="fly"?"Fly · ":"Drive · ")+v.label,v.vehicleKey)));
@@ -687,6 +699,12 @@
       game.challenge.status="active";game.previous=null;paintRelayRun(game);game.canvas.focus({preventScroll:true});
     });
     button("relay-run-restart",()=>{if(game?.challenge)restartRelayRun(game);});
+    $("game-quality").addEventListener("change",()=>{
+      if(!game?.quality)return;
+      game.quality=gameQuality.create($("game-quality").value);
+      $("game-fps").textContent="Measuring preview…";
+      game.canvas.focus({preventScroll:true});
+    });
     button("game-toggle",()=>enterGame());button("game-exit",()=>leaveGame());button("game-lock",lockGameMouse);button("game-switch",chooseGame);
     $("game-pick").addEventListener("change",e=>{if(e.target.value)selectGameActor(e.target.value);else chooseGame();});
     $("game-vehicle-view").addEventListener("change",()=>{if(game?.vehicle)game.canvas.focus({preventScroll:true});});
