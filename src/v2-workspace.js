@@ -432,6 +432,44 @@
       return [{...row,vehicleKey:"vehicle:"+row.id,size:asset.size.map(n=>Math.max(.05,n*row.scale))}];
     });
   }
+  const relayRun=window.motionCastV2RelayRun;
+  const relayRunPrompt="Create a 12-second Film Loft scene with Relay only. Wide shot.";
+  function paintRelayRun(g,geometry=false){
+    const run=g.challenge;
+    if(!run)return;
+    if(geometry)draw.replaceProps([...g.collisionRoom.objects,...relayRun.objects(run)].slice(0,200));
+    const count=run.collected.filter(Boolean).length, score=count+"/3", time=Math.ceil(run.remaining)+" s";
+    if($("relay-run-score").textContent!==score)$("relay-run-score").textContent=score;
+    if($("relay-run-time").textContent!==time)$("relay-run-time").textContent=time;
+    const text=run.status==="ready"?"Collect three mint cells, then reach the exit. Start when ready.":
+      run.status==="lost"?"Time is up. Restart to try again.":run.status==="won"?"Run complete! All cells recovered.":
+      count===3?"Exit is green. Reach the landing pad.":"The exit opens after all three cells.";
+    if($("relay-run-state").textContent!==text)$("relay-run-state").textContent=text;
+    $("relay-run-start").hidden=run.status!=="ready";
+  }
+  function restartRelayRun(g){
+    const p=g.people.find(a=>a.id==="relay");if(!p)return;
+    const spawn=relayRun.course.spawn;
+    const first=relayRun.course.cells[0], yaw=Math.atan2(first[0]-spawn.x,first[1]-spawn.z);
+    const candidate=gameAPI.create({...p,...spawn,yaw:yaw*180/Math.PI},{camera:{eye:[spawn.x,2,spawn.z],target:[first[0],1,first[1]]},room:g.collisionRoom,
+      entries:g.propEntries,asset:g.asset});
+    if(!candidate)return;
+    g.id=p.id;g.state=candidate;g.challenge=relayRun.create(g.limit);
+    g.keys.clear();g.previous=null;g.jumpQueued=false;g.jumpCount=0;g.landCount=0;g.maxJumpHeight=0;
+    gameStatus();paintRelayRun(g,true);paintGame(g);
+    $("relay-run-start").focus({preventScroll:true});
+  }
+  function openRelayRun(){
+    if(!relayRun||take||renderJob||pendingAssets||drag||game){
+      $("feedback").textContent="Finish the current activity before starting Relay Run.";return;
+    }
+    if(localModel||references.length){
+      $("feedback").textContent="Remove attached references or a local model before starting a fresh Relay Run scene.";return;
+    }
+    $("scene").value=relayRunPrompt;
+    try{preview(relayRunPrompt,true,{revision:{requests:[],blocking:{},cameraEdits:{},movementCues:[],builderPlacements:[]}});enterGame({challenge:true});}
+    catch(e){$("feedback").textContent=e.message;}
+  }
   function gameReady(){
     const b=$("game-toggle"),ready=!!(draw&&(gameAPI&&gameSnapshot?.people?.length||playableVehicles().length));
     b.hidden=!ready;b.disabled=!ready||!!take||!!renderJob||pendingAssets;
@@ -508,7 +546,7 @@
     const g=game;if(!g)return;
     const vehicle=g.vehicle?.row, label=vehicle?.label??(g.cast?.find(a=>a.id===g.id)?.name||actorName(g.id));
     $("game-actor").textContent=vehicle?(vehicle.controlMode==="fly"?"Flying ":"Driving ")+label:g.id?"Playing as "+label:"Choose what to play";
-    $("game-switch").hidden=!g.id;$("game-lock").hidden=!g.state||g.locked||typeof g.canvas.requestPointerLock!=="function";
+    $("game-switch").hidden=!g.id||!!g.challenge;$("game-lock").hidden=!g.state||g.locked||typeof g.canvas.requestPointerLock!=="function";
     $("game-vehicle-view").hidden=!vehicle;$("game-pick").value=g.id||"";
     $("game-help").textContent=text||(vehicle?
       (vehicle.controlMode==="fly"?"W/S thrust · A/D turn · Space rise · C descend":"W/S forward and reverse · A/D steer")+
@@ -518,6 +556,7 @@
   function freeGameMouse(g){if(document.pointerLockElement===g.canvas)document.exitPointerLock?.();g.locked=false;}
   function chooseGame(){
     const g=game;if(!g)return;
+    if(g.challenge){leaveGame();return;}
     if(g.state){const p=gameAPI.actor(g.state);g.positions.set(g.id,p);}
     if(g.vehicle){draw.stopVehicle();g.vehicle=null;}
     g.id=null;g.state=null;g.keys.clear();g.pointer=null;g.previous=null;g.jumpQueued=false;g.jumpCount=0;g.landCount=0;g.maxJumpHeight=0;
@@ -530,7 +569,9 @@
     if(g.pointer)try{g.canvas.releasePointerCapture(g.pointer.id);}catch{}
     freeGameMouse(g);
     if(!keepFullscreen&&g.enteredFullscreen&&document.fullscreenElement===$("player"))Promise.resolve(document.exitFullscreen?.()).catch(()=>{});
-    $("player").classList.remove("game-active");$("game-hud").hidden=true;
+    $("player").classList.remove("game-active");$("game-hud").hidden=true;$("relay-run-hud").hidden=true;
+    if(g.challenge){dirtyProps=true;$("game-pick").hidden=false;}
+
     $("game-toggle").setAttribute("aria-pressed","false");
     if(redraw){update(g.frame,g.lightAt);$("game-toggle").focus({preventScroll:true});}
   }
@@ -576,13 +617,14 @@
     const vehicles=g.vehicles.map(row=>vehicleEntry(row,row===g.vehicle?.row?pose:row));
     const picked=editMath.pick(cam,pt.aspect,pt.x,pt.y,[...actorBounds(gamePeople(g)),...g.propEntries,...vehicles]);
     if(picked?.vehicleKey)selectGameVehicle(picked.vehicleKey);
-    else if(picked?.id)selectGameActor(picked.id,true);
+    else if(picked?.id&&!g.challenge)selectGameActor(picked.id,true);
     else if(!g.id)gameStatus("Click a playable model or character, or choose from the list.");
   }
   function stepGame(ts){
     const g=game;if(!g)return;
     if(!draw||current!==g.plan){leaveGame(false);return;}
-    const dt=g.previous==null?0:Math.min(.05,Math.max(0,(ts-g.previous)/1000));g.previous=ts;
+    const elapsed=g.previous==null||document.hidden?0:Math.max(0,(ts-g.previous)/1000);
+    const dt=Math.min(.05,elapsed);g.previous=ts;
     const any=(...codes)=>codes.some(c=>g.keys.has(c));
     try {
       if(g.vehicle){
@@ -592,7 +634,7 @@
         v.state=vehicleAPI.step(prior,input,dt);
         v.blocked=input.throttle&&Math.hypot(v.state.x-prior.x,v.state.z-prior.z)<.002?(v.blocked??0)+dt:0;
         vehicleView(g,dt);
-      }else if(g.state){
+      }else if(g.state&&(!g.challenge||g.challenge.status==="active")){
         const wasGrounded=g.state.grounded;
         gameAPI.step(g.state,{forward:Number(any("KeyW","ArrowUp"))-Number(any("KeyS","ArrowDown")),
           strafe:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft")),run:any("ShiftLeft","ShiftRight"),
@@ -601,6 +643,11 @@
         if(wasGrounded&&!g.state.grounded)g.jumpCount=(g.jumpCount||0)+1;
         if(!wasGrounded&&g.state.grounded)g.landCount=(g.landCount||0)+1;
         g.maxJumpHeight=Math.max(g.maxJumpHeight||0,g.state.elevation||0);
+      }
+      if(g.challenge){
+        const changed=relayRun.advance(g.challenge,g.state,elapsed);
+        if(g.challenge.status==="won"||g.challenge.status==="lost"){g.keys.clear();g.jumpQueued=false;}
+        paintRelayRun(g,changed);
       }
       paintGame(g);
       const meter=$("game-meters");
@@ -611,7 +658,7 @@
     } catch(error){leaveGame();$("player-error").textContent="Game Mode stopped: "+error.message;return;}
     if(game===g)gameRaf=requestAnimationFrame(stepGame);
   }
-  function enterGame(){
+  function enterGame({challenge=false}={}){
     if(game||!draw||take||renderJob||pendingAssets||drag||(!gameSnapshot?.people?.length&&!playableVehicles().length))return;
     setReferencePanel(false);showSceneBuilder(false);closeTimingDraft();closeCameraDraft();stop();leaveGhost(false);toggleMap(false);update(frame);
     const snap=gameSnapshot,vehicles=playableVehicles(snap);if(!draw||(!snap?.people?.length&&!vehicles.length))return;
@@ -622,13 +669,25 @@
     $("game-pick").replaceChildren(new Option("Choose what to play",""),...snap.people.map(p=>new Option(snap.cast?.find(a=>a.id===p.id)?.name||actorName(p.id),p.id)),
       ...vehicles.map(v=>new Option((v.controlMode==="fly"?"Fly · ":"Drive · ")+v.label,v.vehicleKey)));
     $("game-toggle").setAttribute("aria-pressed","true");gameStatus();picture.focus({preventScroll:true});
-    if(!document.fullscreenElement&&$("player").requestFullscreen)Promise.resolve($("player").requestFullscreen()).then(()=>{
+    if(challenge){
+      g.limit=$("relay-run-limit").value;g.challenge=relayRun.create(g.limit);
+      $("game-pick").hidden=true;$("relay-run-hud").hidden=false;
+      try{restartRelayRun(g);if(!g.state)throw Error("Relay could not be placed in the challenge.");}
+      catch(error){leaveGame();$("feedback").textContent=error.message;return;}
+    }
+    if(!challenge&&!document.fullscreenElement&&$("player").requestFullscreen)Promise.resolve($("player").requestFullscreen()).then(()=>{
       if(game===g)g.enteredFullscreen=true;else if(document.fullscreenElement===$("player"))Promise.resolve(document.exitFullscreen?.()).catch(()=>{});
     }).catch(()=>{});
     gameRaf=requestAnimationFrame(stepGame);
   }
   function initGame(){
-    button("game-toggle",enterGame);button("game-exit",()=>leaveGame());button("game-lock",lockGameMouse);button("game-switch",chooseGame);
+    button("relay-run-open",openRelayRun);
+    button("relay-run-start",()=>{
+      if(game?.challenge?.status!=="ready")return;
+      game.challenge.status="active";game.previous=null;paintRelayRun(game);game.canvas.focus({preventScroll:true});
+    });
+    button("relay-run-restart",()=>{if(game?.challenge)restartRelayRun(game);});
+    button("game-toggle",()=>enterGame());button("game-exit",()=>leaveGame());button("game-lock",lockGameMouse);button("game-switch",chooseGame);
     $("game-pick").addEventListener("change",e=>{if(e.target.value)selectGameActor(e.target.value);else chooseGame();});
     $("game-vehicle-view").addEventListener("change",()=>{if(game?.vehicle)game.canvas.focus({preventScroll:true});});
     document.addEventListener("pointerlockerror",()=>{if(game)gameStatus("Mouse lock unavailable. Drag the scene to look.");});
@@ -644,6 +703,7 @@
         e.preventDefault();e.stopImmediatePropagation();
         if(game.id)chooseGame();else leaveGame();return;
       }
+      if(game.challenge&&game.challenge.status!=="active")return;
       if((!game.state&&!game.vehicle)||e.target===$("game-pick")||e.target===$("game-vehicle-view")||!gameKeys.has(e.code)||e.altKey||e.ctrlKey||e.metaKey)return;
       e.preventDefault();e.stopImmediatePropagation();
       if(e.type==="keydown"){game.keys.add(e.code);if(game.state&&e.code==="Space"&&!e.repeat)game.jumpQueued=true;}else game.keys.delete(e.code);

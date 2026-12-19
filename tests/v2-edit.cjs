@@ -241,7 +241,7 @@ function workspaceHarness(sharedStorage=new Map(),mobile=false,enableRegistry=fa
       draw.dispose=()=>{};return draw;
     };
   `,sandbox,{filename:'workspace-test-doubles'});
-  for(const name of ['v2-blocking-state','v2-viewport-edit','v2-edit-props','v2-requested-cast','v2-scene-lighting','v2-sun-track','v2-followups','v2-camera-map','v2-camera-draft','v2-actor-timing-draft','v2-game-mode','v2-vehicle-control','v2-take','v2-mp4-render','v2-release-demos','v2-foot-gait','v2-blocking-sequence','v2-movement-review','v2-dynamic-blocking','v2-performance-presets','v2-performance-queue','v2-glb','v2-scene-builder','v2-reference-video','v2-workspace'])
+  for(const name of ['v2-blocking-state','v2-viewport-edit','v2-edit-props','v2-requested-cast','v2-scene-lighting','v2-sun-track','v2-followups','v2-camera-map','v2-camera-draft','v2-actor-timing-draft','v2-game-mode','v2-relay-run','v2-vehicle-control','v2-take','v2-mp4-render','v2-release-demos','v2-foot-gait','v2-blocking-sequence','v2-movement-review','v2-dynamic-blocking','v2-performance-presets','v2-performance-queue','v2-glb','v2-scene-builder','v2-reference-video','v2-workspace'])
     vm.runInContext(source('src/'+name+'.js'),sandbox,{filename:'src/'+name+'.js'});
   const flush=(now=16)=>{for(const [id,fn] of [...pending])if(pending.delete(id))fn(now);};
   const generate=prompt=>{$('scene').value=prompt;$('direction').emit('submit');flush();assert.equal($('feedback').textContent,'');assert.equal($('player-error').textContent,'');};
