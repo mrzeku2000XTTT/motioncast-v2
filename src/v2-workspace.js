@@ -2420,16 +2420,33 @@
     dialog.addEventListener("close",stopMaterial);
   }
   if($("spline-engine-open")&&$("spline-engine-dialog")){
-    const dialog=$("spline-engine-dialog"),notice=$("spline-engine-status"),turn=$("spline-engine-turn");
-    let view=null,work=null;
+    const dialog=$("spline-engine-dialog"),notice=$("spline-engine-status"),turn=$("spline-engine-turn"),canvas=$("spline-engine-canvas");
+    const zoomOut=$("spline-engine-zoom-out"),zoomIn=$("spline-engine-zoom-in"),zoomReset=$("spline-engine-zoom-reset"),zoomReadout=$("spline-engine-zoom-value");
+    let view=null,work=null,wheelZoom=null;
+    function updateZoom(zoom=view?.zoomState()){
+      zoomOut.disabled=!zoom||zoom.atMin;zoomIn.disabled=!zoom||zoom.atMax;
+      zoomReset.disabled=!zoom||zoom.atDefault;zoomReadout.textContent=zoom?zoom.percent+"%":"100%";
+    }
     button("spline-engine-close",()=>dialog.close());
-    dialog.addEventListener("close",()=>{work?.abort();work=null;view?.dispose();view=null;turn.disabled=true;});
+    dialog.addEventListener("close",()=>{work?.abort();work=null;view?.dispose();view=null;wheelZoom=null;turn.disabled=true;updateZoom();});
     button("spline-engine-turn",()=>{if(view)notice.textContent="Spline Engine · "+view.triangles+" triangles · rotation "+Math.round(view.rotate(Math.PI/6)*180/Math.PI)+"°.";});
+    button("spline-engine-zoom-out",()=>{if(view){wheelZoom?.reset();updateZoom(view.zoomBy(-1));}});
+    button("spline-engine-zoom-in",()=>{if(view){wheelZoom?.reset();updateZoom(view.zoomBy(1));}});
+    button("spline-engine-zoom-reset",()=>{if(view){wheelZoom?.reset();updateZoom(view.resetZoom());}});
+    canvas.addEventListener("pointerleave",()=>wheelZoom?.reset());
+    canvas.addEventListener("wheel",event=>{
+      if(!dialog.open||!view||!wheelZoom)return;
+      const direction=wheelZoom.step(event,event.deltaMode===2?canvas.clientHeight:undefined);
+      if(direction===null)return;
+      event.preventDefault();
+      event.stopImmediatePropagation(); // Avoid applying the runtime's wheel control as well.
+      if(direction)updateZoom(view.zoomBy(direction));
+    },{passive:false,capture:true});
     button("spline-engine-open",async()=>{
       if(dialog.open)return;
       stop();
       dialog.showModal();
-      turn.disabled=true;
+      turn.disabled=true;updateZoom();
       if(!current||!stageDocs?.base||sceneStack||game||take||physical||pbrLive||stageDocs.field){
         notice.textContent="Open a standard single MotionCast scene to render with Spline Engine.";return;
       }
@@ -2442,10 +2459,10 @@
         const data=window.motionCastV2WorldGeometry(placed);
         const adapter=await import("./v2-spline-engine.mjs");
         if(controller.signal.aborted)return;
-        viewLoaded=await adapter.createEngine($("spline-engine-canvas"),data,controller.signal);
+        viewLoaded=await adapter.createEngine(canvas,data,controller.signal);
         if(controller.signal.aborted||work!==controller){viewLoaded.dispose();return;}
-        view=viewLoaded;
-        turn.disabled=false;
+        view=viewLoaded;wheelZoom=adapter.createWheelZoom();
+        turn.disabled=false;updateZoom();
         notice.textContent="Spline Engine · "+view.triangles+" MotionCast triangles · "+view.batches+" material groups.";
       }catch(e){if(!controller.signal.aborted)notice.textContent="Spline Engine could not render this set: "+e.message;}
     });

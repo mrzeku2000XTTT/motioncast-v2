@@ -2,6 +2,33 @@
 const runtime="https://cdn.jsdelivr.net/npm/@splinetool/runtime@2.0.258/build/runtime.standalone.webgl.js";
 const seedUrl="https://prod.spline.design/6Wq1Q7YGyM-iab9i/scene.splinecode";
 const maxVertices=18000, maxColors=32;
+const zoomStops=Object.freeze([.55,.70,.83,1,1.2,1.45,1.75,2]);
+const baselineZoom=zoomStops.indexOf(1);
+
+// Return null for browser gestures, zero for an accepted partial gesture,
+// or one existing zoom step. Even a high-resolution trackpad event burst
+// cannot queue more than one pending step.
+export function createWheelZoom(){
+  const unitStep=48,minInterval=85,gestureGap=220;
+  let travel=0,lastEvent=null,lastStep=-Infinity;
+  function reset(){travel=0;lastEvent=null;lastStep=-Infinity;}
+  function step(event,pageHeight=320){
+    const {deltaMode,deltaY:y,deltaX:x=0}=event;
+    if(event.ctrlKey||event.metaKey||event.cancelable===false||!Number.isFinite(x)||
+      !Number.isFinite(y)||y===0||Math.abs(x)>=Math.abs(y))return null;
+    const now=Number.isFinite(event.timeStamp)?event.timeStamp:performance.now();
+    if(lastEvent!==null&&(now<lastEvent||now-lastEvent>gestureGap))reset();
+    lastEvent=now;
+    const px=y*(deltaMode===1?16:deltaMode===2?Math.max(unitStep,pageHeight):1);
+    if(travel&&Math.sign(travel)!==Math.sign(px))travel=0;
+    travel=Math.max(-unitStep,Math.min(unitStep,travel+px));
+    if(Math.abs(travel)<unitStep||now-lastStep<minInterval)return 0;
+    const direction=travel<0?1:-1;
+    travel=0;lastStep=now;
+    return direction;
+  }
+  return {reset,step};
+}
 export function packGeometry(input){
   if(!(input instanceof Float32Array)||!input.length||input.length%18||input.length/6>maxVertices)
     throw new Error("Spline Engine preview supports up to 6,000 static triangles.");
@@ -56,8 +83,26 @@ export async function createEngine(canvas,data,signal,{loadRuntime=()=>import(ru
     }
     check();
     root.rotation.y=Math.PI/6;
+    // The geometry is centered in this Spline group. Scale the live preview
+    // relative to its original pose; do not initialize/replace the seed camera.
+    const axes=["x","y","z"],initialScale=axes.map(axis=>root.scale[axis]);
+    let zoomIndex=baselineZoom;
+    function zoomState(){
+      return {percent:Math.round(zoomStops[zoomIndex]*100),atMin:zoomIndex===0,atMax:zoomIndex===zoomStops.length-1,atDefault:zoomIndex===baselineZoom};
+    }
+    function zoomTo(index){
+      const next=Math.max(0,Math.min(zoomStops.length-1,index));
+      if(!disposed&&next!==zoomIndex){
+        zoomIndex=next;
+        axes.forEach((axis,i)=>{root.scale[axis]=initialScale[i]*zoomStops[zoomIndex];});
+        app.requestRender();
+      }
+      return zoomState();
+    }
     app.requestRender();
     return {batches:count,triangles:data.length/18,rotate(delta){if(disposed)return;root.rotation.y+=delta;app.requestRender();return root.rotation.y;},
+      zoomState,zoomBy(direction){return zoomTo(zoomIndex+(direction===1?1:direction===-1?-1:0));},
+      resetZoom(){return zoomTo(baselineZoom);},
       dispose(){if(!disposed){disposed=true;app.dispose();}}};
   }catch(e){app.dispose();throw e;}
 }
