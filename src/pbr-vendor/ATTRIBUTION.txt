@@ -1,0 +1,16 @@
+MotionCast V2 vendor inventory
+
+Three.js r185, MIT, Copyright 2010-2026 Three.js Authors.
+https://github.com/mrdoob/three.js/tree/r185
+Upstream license: THREE-LICENSE.txt.
+Includes pinned build modules, GLTFLoader, BufferGeometryUtils, SkeletonUtils.
+
+Glass Vase Flowers, CC0 1.0. Eric Chadwick (glass vase); Rico Cilliers (flowers).
+Source: Khronos glTF Sample Assets, GlassVaseFlowers.
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/GlassVaseFlowers
+Upstream asset blob: 3be38c754941576462ff7baa71d438c101fe2bec.
+Asset metadata and CC0 legal text are in assets/.
+
+cannon-es v0.20.0, MIT. Upstream license: physics/CANNON-LICENSE.txt.
+https://github.com/pmndrs/cannon-es/tree/v0.20.0
+Official bundled ESM, copied as physics/cannon-es.mjs without content edits.

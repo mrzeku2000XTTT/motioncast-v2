@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d1112"><title>MotionCast V2 · Scene Direction</title>
+<style>
+:root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#0d1112;color:#f0f4f1;--dim:#9aaba5;--line:#30403b;--mint:#adf0d0}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:radial-gradient(ellipse 65% 38% at 50% 18%,#233831 0%,#0d1112 85%);min-height:100dvh}header,main{width:min(100% - 36px,1080px);margin:auto}header{display:flex;align-items:center;justify-content:space-between;padding:22px 0;gap:12px}header strong{letter-spacing:-.035em}a{color:var(--mint);text-decoration:none}header a,button{font:inherit;font-size:.875rem;font-weight:650;padding:.52rem .94rem;border:1px solid var(--line);border-radius:999px;background:#18241f;color:#f0f4f1;cursor:pointer}button:hover,header a:hover{border-color:#a5ddb9}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}main{padding:clamp(26px,8vh,90px) 0 65px}.entry{max-width:740px;margin:auto}.entry h1{font-size:clamp(3rem,8vw,6rem);letter-spacing:-.077em;line-height:1;margin:0 0 28px;font-weight:650}.entry label{display:block}.entry textarea{width:100%;display:block;resize:vertical;min-height:152px;background:#121b18;border:1px solid #3a5448;border-radius:21px;padding:21px;color:inherit;font:inherit;box-shadow:0 20px 65px #0004}.formfoot,.actions,.transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.formfoot{justify-content:flex-end}.reference-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.reference-row figure{margin:0;width:128px;padding:7px;background:#17231e;border:1px solid #30453c;border-radius:12px}.reference-row img{width:100%;height:66px;object-fit:contain;background:#0c1210;border-radius:6px}.reference-row figcaption{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.reference-row select{width:100%;padding:4px;font-size:12px;margin:3px 0}.reference-row button{font-size:12px;padding:.2rem .45rem}.ref-help{font-size:.82rem;margin:.6rem 0 0}.formfoot #add-reference{margin-right:auto}.primary{background:var(--mint);color:#10261b;border-color:transparent;padding:.72rem 1.25rem}.muted{color:var(--dim)}#feedback,#player-error{color:#ffcfac;margin:.6rem 0}#result{margin-top:42px}.result-head{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px}.result-head h2{margin:0;font-size:clamp(1.5rem,4vw,2.4rem);letter-spacing:-.05em}.result-head p{margin:0}.player{overflow:hidden;border-radius:18px;background:#080b0c;border:1px solid var(--line)}.surface{background:#080b0c;position:relative;display:grid;place-items:center;overflow:hidden;min-height:160px;max-height:72dvh}.surface canvas{width:100%;height:100%;object-fit:contain;display:block}.caption{position:absolute;bottom:6%;max-width:90%;text-align:center;background:#070b0cef;padding:.48rem .85rem;border-radius:.6rem;color:#fff;white-space:pre-line;pointer-events:none}.caption strong{color:var(--mint)}.transport{padding:10px;margin:0;gap:7px}.transport input{flex:1;min-width:80px;accent-color:var(--mint)}.transport output{font-variant-numeric:tabular-nums;font-size:.8rem;white-space:nowrap}.player:fullscreen{border:none;border-radius:0;display:flex;flex-direction:column;justify-content:center}.player:fullscreen .surface{flex:1;max-height:calc(100dvh - 64px);aspect-ratio:auto!important}.player:fullscreen .transport{flex-shrink:0}.cut-rail{display:flex;min-height:36px;padding:0 10px 8px;gap:3px}.cut-rail button{min-width:0;padding:0 .2rem;border-radius:5px;overflow:hidden;font-size:.76rem}.cut-rail button[aria-current=true]{background:#294737;border-color:#86c7a6}.details{margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:13px 16px;background:#131b18}.details summary{cursor:pointer;font-weight:650}.details ol{padding-left:20px}.details li{margin:.45rem 0}.details code{color:#bfe9d5}#history{max-width:740px;margin:24px auto 0}select{padding:8px;border-radius:8px;max-width:100%}.actions button{min-height:40px}@media(max-width:540px){.transport input{flex-basis:100%;order:5}.entry h1{font-size:3.05rem}.transport button{padding:.4rem .6rem}.formfoot .primary{width:100%}}
+
+/* Keep the scene and transport inside the viewport while tools scroll on their own. */
+#direction-dock>summary{display:none}
+html:has(#result:not([hidden])){height:100%;overflow:hidden}
+body:has(#result:not([hidden])){height:100dvh;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;overscroll-behavior:none}
+body:has(#result:not([hidden]))>header,body:has(#result:not([hidden]))>main{width:min(calc(100% - 28px),1600px)}
+body:has(#result:not([hidden]))>header{padding:9px 0;min-height:0}
+body:has(#result:not([hidden]))>main{height:100%;margin:0 auto;min-height:0;min-width:0;padding:0 0 10px;display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
+body:has(#result:not([hidden])) #direction-dock{min-height:0;min-width:0;align-self:start;max-height:100%;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:15px;background:#131b18}
+body:has(#result:not([hidden])) #direction-dock>summary{display:list-item;cursor:pointer;font-size:.875rem;font-weight:700;padding:.65rem .8rem}
+body:has(#result:not([hidden])) #direction{padding:0 .8rem .8rem}
+body:has(#result:not([hidden])) .entry h1{font-size:1.25rem;letter-spacing:-.035em;margin:0 0 .5rem}
+body:has(#result:not([hidden])) .entry textarea{min-height:100px;height:clamp(100px,26dvh,250px);padding:.8rem;border-radius:13px;box-shadow:none}
+body:has(#result:not([hidden])) .formfoot #add-reference{margin-right:0}
+body:has(#result:not([hidden])) .formfoot button{padding:.43rem .69rem}
+#result:not([hidden]){margin:0;min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px}
+#result:not([hidden]) .result-head{margin:0;align-items:baseline;flex-wrap:nowrap;min-width:0}
+#result:not([hidden]) .result-head h2{font-size:clamp(1rem,2.4vw,1.65rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#result:not([hidden]) #overview{font-size:.75rem;white-space:nowrap}
+#result:not([hidden]) #player{min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;grid-template-columns:minmax(0,1fr);justify-content:stretch}
+#result:not([hidden]) .surface{min-width:0;min-height:0;max-height:none;aspect-ratio:auto!important}
+#result:not([hidden]) .surface canvas{position:absolute;inset:0;touch-action:none;cursor:grab}.surface canvas:active{cursor:grabbing}
+#result:not([hidden]) #player-error{margin:0}
+#player-error:empty{display:none}
+#edit-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;min-height:0;padding:5px 10px;border-top:1px solid #23322e}
+#edit-toolbar{display:flex;align-items:center;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+#transform-toggle[aria-expanded=true],#texture-toggle[aria-expanded=true]{border-color:var(--mint);color:var(--mint)}
+#texture-controls{display:grid;gap:5px;min-width:0}
+#texture-controls[hidden]{display:none}
+.texture-row{display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.texture-row input{min-width:60px;max-width:8rem;border:1px solid var(--line);border-radius:6px;background:#18241f;color:inherit;font:inherit;font-size:.78rem;padding:4px}
+.texture-row input[type=number]{width:3.6rem}
+.texture-row output{color:var(--dim);font-size:.75rem;min-width:12ch}
+#texture-status{font-size:.74rem;margin:0;color:var(--dim)}
+#transform-controls{display:grid;grid-template-columns:repeat(4,minmax(96px,1fr));gap:6px;min-width:0;max-width:40rem;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.transform-axis{display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:4px;min-width:0}
+#edit-tools .transform-axis label{font-size:.68rem;line-height:1.15}
+.transform-axis input[type=number]{min-width:0;width:100%;min-height:25px;padding:1px 3px;border:1px solid var(--line);border-radius:6px;background:#18241f;color:inherit;font:inherit;font-size:.78rem;font-variant-numeric:tabular-nums}
+.transform-axis input[type=number]:focus-visible{outline-offset:-2px}
+.transform-dial{grid-row:1 / 3;position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;cursor:grab;touch-action:none;user-select:none}
+.transform-dial::before{content:"";width:28px;height:28px;border-radius:inherit;border:1px solid #517363;background:radial-gradient(circle at 42% 33%,#354942 0%,#202e29 56%,#121d19 100%);box-shadow:0 1px 2px #0008;pointer-events:none}
+.transform-dial:hover::before,.transform-dial:focus-within::before{border-color:var(--mint)}
+.transform-dial:focus-within{outline:2px solid var(--mint);outline-offset:-1px}
+.transform-dial:active{cursor:grabbing}
+.transform-dial[aria-disabled=true]{opacity:.55;cursor:default}
+.transform-dial [data-dial-needle]{position:absolute;inset:5px;pointer-events:none}
+.transform-dial [data-dial-needle]::before{content:"";position:absolute;top:2px;left:calc(50% - 1px);width:2px;height:6px;border-radius:2px;background:var(--mint)}
+/* Pointer users drag the dial; its native slider stays available to the keyboard and assistive technology. */
+.transform-dial input[type=range]{position:absolute;width:1px;height:1px;margin:0;padding:0;clip-path:inset(50%);overflow:hidden;pointer-events:none}
+@media(max-width:540px){#transform-controls{gap:4px}.transform-axis input[type=number]{min-height:28px;font-size:1rem}}
+#edit-tools label{font-size:.76rem;white-space:nowrap;color:var(--dim)}
+#edit-tools select{flex:0 1 auto;min-width:100px;max-width:200px;padding:4px;border:1px solid var(--line);background:#18241f;color:inherit;font:inherit;font-size:.78rem}
+#edit-tools button{flex:none;min-width:36px;min-height:33px;padding:.18rem .48rem;border-radius:7px;font-size:.75rem;white-space:nowrap}
+#edit-tools button:focus-visible,#edit-tools select:focus-visible{outline-offset:-2px}
+#edit-marker{position:absolute;z-index:1;transform:translate(-50%,-112%);max-width:min(180px,70%);padding:.13rem .42rem;border:1px solid var(--mint);border-radius:5px;background:#10261bef;color:#e7fff3;font-size:.75rem;line-height:1.3;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#edit-feedback{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#scene-tools{margin:0;padding:.35rem .7rem;max-height:min(26dvh,230px);overflow:auto;overscroll-behavior:contain}
+#scene-tools>summary{font-size:.85rem}
+#scene-tools .actions{margin-top:.4rem}
+#scene-tools .actions button{min-height:34px;padding:.28rem .62rem}
+#scene-tools .details{margin-top:6px;padding:.4rem .65rem}
+#scene-tools p{font-size:.83rem;margin:.45rem 0}
+#mp4-tools{margin-top:.6rem;padding:.55rem .65rem .6rem;border:1px solid var(--line);border-radius:.8rem}
+#mp4-tools .mp4-title{margin:0;font-size:.93rem;font-weight:680}
+#mp4-tools .mp4-options{gap:.45rem .7rem;align-items:center;margin-top:.28rem}
+#mp4-tools label{display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap;color:var(--dim);font-size:.8rem}
+#mp4-tools select{min-height:36px;padding:.22rem .42rem;font:inherit;color:inherit;background:#18241f;border:1px solid var(--line)}
+#mp4-tools input{margin:0}
+#mp4-tools progress{display:block;width:min(100%,24rem);height:.6rem;margin-top:.5rem;accent-color:var(--mint)}
+#mp4-tools #mp4-download{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:.32rem .72rem;font-size:.82rem;font-weight:650}
+#mp4-tools #mp4-status:empty{display:none}
+
+body:has(#result:not([hidden])) #history{position:fixed;right:14px;top:46px;z-index:3;width:min(380px,calc(100% - 28px));max-height:min(60dvh,480px);overflow:auto;overscroll-behavior:contain;box-shadow:0 10px 35px #0008}
+#result:not([hidden]) #player:fullscreen{width:100%;height:100%;border:0;border-radius:0}
+#result:not([hidden]) #player:fullscreen .surface{max-height:none}
+@media(max-width:760px){
+  body:has(#result:not([hidden]))>main{width:calc(100% - 16px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:6px;padding-bottom:6px}
+  body:has(#result:not([hidden]))>header{width:calc(100% - 16px);padding:5px 0}
+  body:has(#result:not([hidden]))>header a,body:has(#result:not([hidden]))>header button{padding:.3rem .55rem}
+  body:has(#result:not([hidden])) #direction-dock{max-height:27dvh;border-radius:10px}
+  body:has(#result:not([hidden])) #direction-dock>summary{padding:.35rem .6rem}
+  #result:not([hidden]) .result-head h2{font-size:1rem}
+  #result:not([hidden]) #overview{font-size:.66rem}
+  #result:not([hidden]) .transport{padding:5px 7px;gap:4px}
+  #result:not([hidden]) .transport button{padding:.29rem .56rem}
+  #result:not([hidden]) .cut-rail{min-height:26px;padding:0 7px 4px}
+  #edit-tools{padding:3px 7px}
+  #edit-tools button{min-height:36px}
+  #scene-tools{max-height:22dvh;padding:.24rem .6rem}
+  main:has(#direction-dock[open]) #scene-tools[open]{max-height:14dvh}
+  main:has(#scene-tools[open]) #direction-dock[open]{max-height:18dvh}
+}
+@media(max-height:520px){
+  body:has(#result:not([hidden]))>header{padding:4px 0}
+  #result:not([hidden]){gap:3px}
+  #result:not([hidden]) .transport{padding:3px 7px;gap:4px}
+  #result:not([hidden]) .transport input{flex:1;min-width:50px;order:initial}
+  #result:not([hidden]) .transport button{padding:.18rem .48rem}
+  #result:not([hidden]) .cut-rail{min-height:23px;padding:0 7px 3px}
+  #edit-tools{padding:2px 7px}
+  #edit-tools button{min-height:28px}
+  #scene-tools{max-height:20dvh}
+}
+#material-lab{width:min(calc(100vw - 28px),760px);max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;color:inherit;background:#101915;padding:14px}#material-lab::backdrop{background:#000b}#material-canvas{width:100%;height:clamp(160px,48dvh,450px);display:block;border-radius:10px;background:#08100d}#material-lab header{width:100%;padding:0 0 8px}#material-lab h2{margin:0;font-size:1.05rem}
+#direction-status:empty{display:none}#direction-history{margin-top:.7rem;padding:.5rem .7rem}#direction-entries{max-height:9rem;overflow:auto;margin:.45rem 0 0;overflow-wrap:anywhere}#direction-entries li+li{margin-top:.45rem}#lighting-settings .light-controls{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.45rem .65rem;margin:.4rem 0}#light-cursor{width:100%;accent-color:var(--mint)}#lighting-settings p{margin:.35rem 0}#ghost-help{margin:0;padding:.32rem .7rem;color:var(--mint);font-size:.82rem}
+#ghost-toggle[aria-pressed=true],#map-toggle[aria-expanded=true]{background:#294737;border-color:#86c7a6}
+#ghost-keys{display:flex;flex-wrap:wrap;gap:4px;padding:0 .7rem .4rem}
+#ghost-keys button{padding:.27rem .56rem;touch-action:none}
+@media(pointer:fine){#ghost-keys{display:none}}
+#shot-map{display:grid;grid-template-columns:minmax(0,1fr) min(56%,290px) auto;align-items:center;gap:.2rem .65rem;padding:.4rem .7rem;border-top:1px solid #3d544a;background:#111a18;min-height:0}
+#shot-map #camera-board{grid-column:2;grid-row:1 / span 2;width:min(100%,250px);max-height:min(18dvh,140px);justify-self:center}
+#shot-map h3{grid-column:1;align-self:end}
+#shot-map #map-help{grid-column:1;align-self:start}
+#shot-map .map-actions{grid-column:3;grid-row:1 / span 2}
+#result:not([hidden]) #player:has(#shot-map:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto auto auto}
+#shot-map h3{font-size:.9rem;margin:0}#shot-map p{font-size:.78rem;margin:.18rem 0;color:#c3d3cb}
+#camera-board{display:block;width:100%;touch-action:none;background:#0b1316;border-radius:6px;cursor:crosshair;user-select:none}
+#shot-map button{padding:.22rem .54rem;font-size:.75rem}#shot-map .map-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:.25rem}
+#shot-map button[aria-pressed=true]{border-color:#a9f0cf}
+#map-time{grid-column:1;font-variant-numeric:tabular-nums}
+#map-keys{grid-column:1 / -1;display:flex;gap:4px;overflow-x:auto}
+#map-keys:empty,#map-status:empty{display:none}
+#map-status{grid-column:1 / -1}
+@media(max-width:740px){#shot-map{grid-template-columns:minmax(0,1fr) min(52%,220px);gap:.13rem .4rem;padding:.3rem .55rem}#shot-map .map-actions{grid-column:1;grid-row:3;margin-top:0}#shot-map #camera-board{grid-row:1 / span 3;max-height:min(16dvh,122px)}}
+@media(max-height:520px){#shot-map #map-help{display:none}}
+#take-row{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;padding:.32rem .65rem;border-top:1px solid #293831}
+#take-row button,#take-row select{font-size:.78rem;padding:.25rem .55rem}
+#take-row #take-state{font-size:.78rem;color:#cce6da;font-variant-numeric:tabular-nums}
+#record-take[aria-pressed=true]{border-color:#ffc1af;color:#ffd5c8}
+#release-demo{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .5rem;margin:0 0 .55rem}
+#release-demo button,#release-demo select{font-size:.8rem;padding:.26rem .56rem;max-width:100%}
+#release-latest{border-color:#608777;color:#c6f5df}
+#release-version{font-size:.75rem;color:#a9c9bb;line-height:1.35}
+#release-history{width:100%;font-size:.8rem;margin:.12rem 0}
+#release-history summary{cursor:pointer;width:max-content}
+#release-history div{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.25rem}
+#release-guide{border-left:2px solid #527462;margin:.4rem 0 .55rem;padding:0 .55rem;font-size:.8rem;color:#cadad4}
+#release-guide p{margin:.3rem 0}#release-steps{margin:.2rem 0;padding-left:1.25rem}
+#player{position:relative}
+#result:not([hidden]) #player.camera-compare{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto auto auto auto}
+#player.camera-compare > :not(.surface){grid-column:1/-1}
+#player.camera-compare #surface{grid-column:1;grid-row:1;box-shadow:inset -1px 0 #3f574e}
+#player.camera-compare #camera-draft-view{grid-column:2;grid-row:1;background:#0d1714}
+#player #camera-draft-view canvas,#player.camera-compare #surface canvas{cursor:default}
+#result:not([hidden]) #player.reference-compare{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto auto auto auto auto}
+#player.reference-compare > :not(.surface){grid-column:1/-1}
+#player.reference-compare #surface{grid-column:1;grid-row:1;box-shadow:inset -1px 0 #3f574e}
+#player.reference-compare #reference-video-view{grid-column:2;grid-row:1;background:#0d1714}
+#reference-video-media{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none}
+#reference-video-empty{position:absolute;z-index:2;bottom:.5rem;left:.5rem;right:.5rem;text-align:center;padding:.27rem .45rem;border-radius:.45rem;background:#0a1714e8;color:#e6f1ea;font-size:.72rem}
+#reference-video-controls{padding:.45rem .68rem;border-top:1px solid #405c51;background:#101b17;display:grid;gap:.24rem;overflow:auto;max-height:36dvh}
+#reference-video-controls .ref-video-row{display:flex;align-items:center;gap:.36rem;flex-wrap:wrap;font-size:.73rem}
+#reference-video-controls button{padding:.24rem .52rem;font-size:.73rem}
+#reference-video-controls input:not([type=file]){min-width:0;padding:.25rem .38rem;background:#18241f;color:inherit;border:1px solid var(--line);border-radius:6px;font:inherit}
+#reference-video-offset{width:5rem}
+#reference-video-shortname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(26rem,43vw)}
+#reference-video-notes{margin:.24rem 0 0;max-height:9dvh;overflow:auto;padding-left:1.3rem;font-size:.72rem}
+#reference-video-notes li{margin:.19rem 0}
+#reference-video-notes li button{margin-left:.29rem}
+#reference-video-reviews summary{font-size:.73rem;cursor:pointer}
+#reference-video-status{color:#c9e4d5;font-size:.73rem;min-width:12ch}
+#reference-video-tip{margin:0;color:var(--dim);font-size:.7rem}
+@media(max-width:600px){#reference-video-controls{max-height:31dvh}#reference-video-controls .ref-video-row{gap:.24rem}}
+
+.compare-label{position:absolute;left:.45rem;top:.4rem;z-index:2;padding:.14rem .48rem;border:1px solid #416758;border-radius:999px;background:#12281fe8;font-size:.72rem;font-weight:700;pointer-events:none}
+#camera-draft-controls,#actor-timing-controls{display:flex;align-items:center;gap:.3rem .65rem;flex-wrap:wrap;padding:.4rem .65rem;border-top:1px solid #3d544a;background:#101b17}
+#camera-draft-controls .compare-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem .6rem;flex:1 1 325px}
+#camera-draft-controls label{display:grid;grid-template-columns:1fr auto;gap:0 .2rem;min-width:0;color:#c4d7cc;font-size:.76rem}
+#camera-draft-controls input{grid-column:1/-1;width:100%;min-width:0;margin:0;accent-color:var(--mint)}
+#camera-draft-controls output{font-variant-numeric:tabular-nums}
+#camera-draft-controls .compare-actions{display:flex;gap:.32rem;flex-wrap:wrap;align-items:center}
+#camera-draft-controls button,#actor-timing-controls button{padding:.2rem .55rem;font-size:.76rem}
+#actor-timing-controls label{font-size:.76rem;display:inline-flex;gap:.35rem;align-items:center}
+#actor-timing-controls input{width:5rem;min-height:27px;border:1px solid var(--line);border-radius:5px;background:#18241f;color:inherit;padding:.1rem .3rem;font:inherit}
+#actor-timing-controls .timing-title{font-size:.79rem}
+#actor-timing-controls .timing-state{font-size:.72rem;color:#bdd4c7}
+#actor-timing-controls .timing-actions{display:flex;gap:.3rem;flex-wrap:wrap}
+#camera-draft-controls .compare-note,#actor-timing-controls .compare-note{width:100%;margin:0;color:#bed1c5;font-size:.74rem}
+#camera-draft-notice{color:#cde6d9;font-size:.74rem;white-space:normal}
+#camera-draft-notice:empty{display:none}
+@media(max-width:600px){#camera-draft-controls .compare-fields{flex-basis:100%}#camera-draft-controls label{font-size:.67rem}.compare-label{font-size:.65rem}}
+#perf-panel{position:absolute;bottom:3rem;right:.65rem;z-index:6;width:min(calc(100% - 1.3rem),365px);max-height:min(65dvh,26rem);overflow:auto;overscroll-behavior:contain;background:#121c19;border:1px solid #547064;border-radius:12px;padding:.65rem .75rem;box-shadow:0 12px 35px #020706ba}
+#perf-panel h3{font-size:1rem;margin:0}
+#perf-panel .perf-flex{display:flex;align-items:center;justify-content:space-between;gap:.3rem}
+#perf-panel p,#perf-panel label{font-size:.8rem;margin:.32rem 0}
+#perf-panel label{display:grid;gap:.15rem}
+#perf-panel .perf-picks{display:grid;grid-template-columns:1fr 1fr;gap:0 .45rem}
+#perf-panel button,#perf-panel select{font-size:.77rem;padding:.28rem .55rem;max-width:100%}
+#perf-selected{grid-column:1/-1}
+#perf-list{margin:.3rem 0 0;padding:0;list-style:none}
+#perf-list li{display:flex;justify-content:space-between;align-items:center;gap:.2rem;padding:.18rem 0}
+#perf-count{font-size:.72rem;color:#c2ebd9}
+#builder-panel{position:absolute;bottom:3rem;left:.55rem;z-index:6;width:min(calc(100% - 1.1rem),450px);max-height:58dvh;overflow:auto;overscroll-behavior:contain;padding:.7rem .8rem;border:1px solid #547064;border-radius:12px;background:#121c19;box-shadow:0 12px 35px #020706ba}
+#builder-panel h3{margin:0;font-size:1rem}
+#builder-panel p{margin:.38rem 0;font-size:.77rem;line-height:1.35}
+#builder-panel button,#builder-panel select,#builder-panel input:not([type=file]){font:inherit;font-size:.76rem;min-width:0;padding:.25rem .42rem}
+#builder-panel select,#builder-panel input:not([type=file]){max-width:100%;color:inherit;background:#18241f;border:1px solid var(--line);border-radius:6px}
+#builder-panel .builder-row{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin:.38rem 0}
+#builder-panel label:not(.builder-axis){display:flex;gap:.3rem;align-items:center;flex:1 1 160px;font-size:.76rem;min-width:0}
+#builder-panel label select{flex:1;min-width:0}
+#builder-panel .builder-head{justify-content:space-between}
+#builder-panel .builder-axes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;font-size:.72rem}
+#builder-panel .builder-axis{display:grid;gap:.18rem;min-width:0}
+#builder-status{color:var(--mint)}
+
+#shot-map{grid-template-columns:minmax(110px,1fr) minmax(160px,2.15fr) minmax(130px,1fr);gap:.24rem .8rem;background:linear-gradient(125deg,#14221f,#10171a);padding:.48rem .72rem}
+#shot-map #camera-board{width:100%;max-width:390px;max-height:min(21dvh,175px);grid-row:1/span 3;border:1px solid #456368;border-radius:9px;box-shadow:inset 0 0 0 1px #0b161b,0 2px 8px #080d1160}
+#shot-map .map-actions{align-content:center;grid-row:1/span 3}
+#map-time{grid-column:1;letter-spacing:.02em;font:600 .72rem ui-monospace,monospace}
+#map-readout{grid-column:1/-1;font:600 .64rem ui-monospace,monospace;letter-spacing:.02em;color:#b9d6d7}
+.map-floor{fill:#284349;stroke:#4d7074;stroke-width:.6}.map-wall{fill:#709494;opacity:.7}
+.map-prop{fill:#638b87;fill-opacity:.37;stroke:#89ada5;stroke-width:.5}
+.map-label,.map-axis{font-family:system-ui,sans-serif;paint-order:stroke;stroke:#0a151b;stroke-width:1.3px;fill:#eaf7f7;pointer-events:none}
+.map-label{font-size:8.8px;font-weight:650}.map-axis{font-size:6.4px;letter-spacing:.3px}
+.map-actor path{stroke-width:1.35}.map-keymark{stroke:#18252f;fill:#b9caff;stroke-width:1;cursor:pointer}.map-keymark:hover{fill:#fff}
+#map-keys button[aria-current=true]{background:#214d45;border-color:#81ddc2}
+@media(max-width:740px){#shot-map{grid-template-columns:minmax(105px,1fr) minmax(0,1.55fr);gap:.16rem .42rem}.map-label{font-size:10px}#shot-map .map-actions{grid-column:1;grid-row:3/5}#shot-map #camera-board{grid-row:1/5;max-height:min(18dvh,145px)}#map-time{grid-row:5}#map-readout{font-size:.6rem}}
+
+
+#player.game-active > :not(.surface){display:none!important}
+#player.game-active .surface{min-height:min(62dvh,380px)!important;height:100%}
+#player.game-active:fullscreen .surface{min-height:0!important;max-height:100dvh!important}
+#player.game-active .surface canvas{cursor:crosshair}
+#player.game-active .caption,#player.game-active #edit-marker{display:none!important}
+#game-hud{position:absolute;inset:0;z-index:12;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:clamp(8px,2vw,22px);pointer-events:none}
+#game-hud .game-tip{max-width:min(64%,460px);padding:.57rem .73rem;background:#091612ef;border:1px solid #537269;border-radius:13px;font-size:.8rem;line-height:1.28}
+#game-hud p{margin:.3rem 0;color:#c1dad0}#game-hud button,#game-hud select{pointer-events:auto;padding:.42rem .65rem}
+.game-controls{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:46%}
+#game-meters{font-variant-numeric:tabular-nums;color:#a6cabe}
+</style><script type="importmap">{"imports":{"three":"./v2/pbr-vendor/build/three.module.min.js"}}</script></head>
+<body><header><strong>MotionCast V2</strong><nav><button id="history-nav" type="button" hidden>History</button></nav></header>
+<main>
+<details id="direction-dock" open><summary>Scene direction and imports</summary>
+<form class="entry" id="direction"><h1><label for="scene">Scene Direction</label></h1>
+<div id="release-demo">
+<button id="release-latest" type="button">Try latest update</button><span id="release-version"></span>
+<button id="release-restore" type="button" hidden>Restore draft</button>
+<details id="release-history"><summary>Past update demos</summary><div><select id="release-select" aria-label="Past update"></select><button id="release-load" type="button">Load demo</button></div></details>
+</div>
+<textarea id="scene" maxlength="12000" placeholder="Describe the scene you want to create..." required></textarea>
+<div id="release-guide" hidden><p id="release-message" role="status"></p><ol id="release-steps"></ol></div>
+<div class="formfoot"><input id="reference-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" id="add-reference">Attach references</button><input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden><button type="button" id="add-model">Import 3D model</button><button class="primary" type="button" id="apply-direction" aria-describedby="direction-status" hidden>Apply to Scene</button><button type="button" id="append-scene" aria-describedby="direction-status" hidden>Append Scene</button><button class="primary" type="submit" id="generate-scene">Generate Scene</button></div><div class="reference-row" id="reference-row" hidden></div><p id="reference-help" class="muted ref-help" hidden>References stay in this tab. They guide the exported prompt; they don’t become rigged 3D models.</p><div class="actions" id="model-row" hidden><span id="model-name"></span><label>Placement <select id="model-side"><option value="right">Stage right</option><option value="left">Stage left</option><option value="back">Behind cast</option></select></label><button type="button" id="model-remove">Remove model</button></div><p id="model-feedback" class="muted ref-help" role="status"></p><p id="reference-feedback" class="muted ref-help" role="status"></p><p id="feedback" role="status"></p><p id="direction-status" class="muted ref-help" role="status"></p><details id="direction-history" class="details" hidden><summary id="direction-history-label">Request history</summary><ol id="direction-entries" aria-label="Requests for this scene"></ol></details></form></details>
+<section id="result" hidden aria-labelledby="scene-title">
+<div class="result-head"><h2 id="scene-title"></h2><p id="overview" class="muted"></p></div>
+<div id="player" class="player"><div class="surface" id="surface"><span class="compare-label" id="camera-reference-label" hidden>Reference</span><span class="compare-label" id="reference-video-scene-label" hidden>3D scene</span><canvas id="picture" width="1280" height="720" tabindex="0" aria-label="3D scene preview. Drag a character or prop to move it."></canvas><canvas id="picture-pbr" width="1280" height="720" tabindex="0" aria-label="Physically lit 3D scene preview" hidden></canvas><div id="edit-marker" hidden aria-hidden="true"></div><div class="caption" id="caption" hidden></div><div id="game-hud" hidden><div class="game-tip"><strong id="game-actor">Choose what to play</strong><p id="game-help" role="status">The timeline is paused. Your movement will not change the scene.</p><output id="game-meters" aria-label="Movement and vehicle speed"></output></div><div class="game-controls"><select id="game-pick" aria-label="Choose what to play"></select><select id="game-vehicle-view" aria-label="Vehicle follow camera" hidden><option value="chase">Chase camera</option><option value="wide">Wide follow</option><option value="high">High follow</option></select><button id="game-switch" type="button" hidden>Switch</button><button id="game-lock" type="button" hidden>Lock mouse</button><button id="game-exit" type="button">Exit Game</button></div></div></div>
+<div class="surface" id="camera-draft-view" hidden><span class="compare-label" id="comparison-draft-label">Draft camera</span><canvas id="camera-draft-canvas" width="640" height="360" aria-label="Draft camera preview"></canvas><div id="camera-draft-caption" class="caption" aria-hidden="true" hidden></div></div>
+<div class="surface" id="reference-video-view" hidden><span class="compare-label">Reference video</span><video id="reference-video-media" aria-label="Local reference video, muted" muted playsinline preload="metadata"></video><span id="reference-video-empty" hidden></span></div>
+<section id="reference-video-controls" aria-label="Reference video comparison" hidden>
+<div class="ref-video-row"><strong id="reference-video-shortname"></strong><output id="reference-video-clock" aria-label="Reference time"></output><label for="reference-video-offset">Video time at scene start</label><input type="number" id="reference-video-offset" min="-120" max="120" step=".05" value="0"><span>s</span><button type="button" id="reference-video-replace">Replace video</button><button type="button" id="reference-video-clear">Remove video</button></div>
+<p id="reference-video-tip">A positive offset skips ahead in the clip; a negative offset starts it later. Muted and local to this tab. Not saved to History or included in exports.</p>
+<details id="reference-video-reviews"><summary>Review objects in the reference</summary>
+<div class="ref-video-row"><button id="reference-video-detect" type="button" hidden>Detect at playhead</button><label for="reference-video-label">Object note</label><input id="reference-video-label" maxlength="70" autocomplete="off" placeholder="e.g. red car entering"><label for="reference-video-kind">Optional stand-in</label><select id="reference-video-kind"><option value="">None</option><option value="car">Car</option><option value="chair">Chair</option><option value="couch">Sofa</option><option value="bed">Bed</option><option value="potted plant">Potted plant</option></select><button type="button" id="reference-video-mark">Mark object</button></div>
+<p id="reference-video-detection-note" class="muted small"></p>
+<ol id="reference-video-notes" aria-label="Timecoded reference objects"></ol></details>
+<output id="reference-video-status" role="status"></output>
+</section>
+<section id="camera-draft-controls" aria-label="Draft camera controls" hidden>
+  <div class="compare-fields">
+    <label for="camera-draft-orbit">Orbit <output id="camera-draft-orbit-value">0°</output><input id="camera-draft-orbit" type="range" min="-65" max="65" step="1" value="0"></label>
+    <label for="camera-draft-pan">Pan <output id="camera-draft-pan-value">0 m</output><input id="camera-draft-pan" type="range" min="-1.8" max="1.8" step=".05" value="0"></label>
+    <label for="camera-draft-aim">Aim <output id="camera-draft-aim-value">0 m</output><input id="camera-draft-aim" type="range" min="-1.35" max="1.35" step=".05" value="0"></label>
+    <label for="camera-draft-dolly">Dolly <output id="camera-draft-dolly-value">0%</output><input id="camera-draft-dolly" type="range" min="-55" max="65" step="1" value="0"></label>
+  </div>
+  <div class="compare-actions"><button id="camera-draft-reset" type="button">Reset draft</button><button id="camera-draft-discard" type="button">Discard draft</button><button id="camera-draft-apply" class="primary" type="button" disabled>Apply camera</button></div>
+  <p class="compare-note"><strong id="camera-draft-time"></strong> · Nothing changes unless you apply. Play or scrub to close the draft.</p>
+</section>
+<section id="actor-timing-controls" aria-label="Draft movement timing" hidden>
+  <strong class="timing-title" id="actor-timing-title"></strong>
+  <label for="actor-timing-start">Start (seconds) <input id="actor-timing-start" type="number" min="0" inputmode="decimal" step=".01" value="0"></label>
+  <div class="timing-actions"><button id="actor-timing-discard" type="button">Discard timing</button><button id="actor-timing-apply" class="primary" type="button" disabled>Apply timing</button></div>
+  <p class="compare-note"><strong id="actor-timing-frame"></strong> · <span role="status" class="timing-state" id="actor-timing-status">Nothing changes until you apply.</span></p>
+</section>
+<section id="builder-panel" aria-labelledby="builder-title" hidden>
+<div class="builder-row builder-head"><h3 id="builder-title">Scene Builder</h3><button id="builder-close" type="button">Close</button></div>
+<p class="muted" id="builder-help">Add GLB cars, furniture, or other props from this device. Copies can move, rotate, and resize independently. Models stay in this browser; colors only, no textures or animation.</p>
+<input id="builder-files" type="file" accept=".glb,model/gltf-binary" multiple hidden>
+<div class="builder-row"><button id="builder-upload" type="button">Upload GLB</button><button id="builder-samples" type="button">Load samples</button><label>Asset shelf <select id="builder-asset" aria-label="Asset shelf"></select></label><button id="builder-place" type="button" disabled>Place asset</button></div>
+<p class="muted" id="builder-selection-note"></p>
+<div class="builder-row"><label>In this scene <select id="builder-instance" aria-label="Placed assets"></select></label><button id="builder-duplicate" type="button" disabled>Duplicate</button><button id="builder-remove" type="button" disabled>Remove</button></div>
+<form id="builder-transform" hidden>
+<div class="builder-axes">
+<label class="builder-axis" for="builder-x">X (m)<input id="builder-x" type="number" step="any" min="-40" max="40" required></label>
+<label class="builder-axis" for="builder-y">Height (m)<input id="builder-y" type="number" step="any" min="-4" max="20" required></label>
+<label class="builder-axis" for="builder-z">Z (m)<input id="builder-z" type="number" step="any" min="-40" max="40" required></label>
+<label class="builder-axis" for="builder-yaw">Turn (°)<input id="builder-yaw" type="number" step="any" min="-180" max="180" required></label>
+<label class="builder-axis" for="builder-scale">Scale (×)<input id="builder-scale" type="number" step="any" min=".1" max="6" required></label>
+</div><div class="builder-row">
+<label>Game controls <select id="builder-control" aria-label="Game controls"><option value="static">Static prop</option><option value="drive">Drive</option><option value="fly">Fly</option></select></label>
+<label id="builder-front-row" hidden>Model front <select id="builder-front" aria-label="Model front axis"><option value="plus-z">+Z</option><option value="minus-z">−Z</option><option value="plus-x">+X</option><option value="minus-x">−X</option></select></label>
+<p id="builder-vehicle-help" class="muted" hidden>Use the direction the model’s nose faces. Game Mode uses a follow camera; driving and flying don’t change the saved scene.</p>
+</div><div class="builder-row"><button type="submit">Apply transform</button></div>
+</form>
+<p role="status" id="builder-status"></p>
+</section>
+<section id="shot-map" aria-labelledby="shot-map-title" hidden>
+<h3 id="shot-map-title">Camera Map</h3><p id="map-help">Drag the camera or aim handle to frame. Editing holds this moment; release to save a camera key. Scrub to a new time, make another key, then Play. Heights stay unchanged.</p>
+<svg id="camera-board" aria-describedby="map-help" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid meet" role="group" tabindex="0" aria-label="Top-down camera and aim map">
+<defs><radialGradient id="map-surface"><stop stop-color="#163438"/><stop offset="1" stop-color="#0b151b"/></radialGradient><pattern id="map-grid" patternUnits="userSpaceOnUse" width="16" height="16"><path id="map-grid-line" d="M16 0H0V16" fill="none" stroke="#94c0bf" stroke-opacity=".18" stroke-width=".55"/></pattern><linearGradient id="map-cone-color"><stop stop-color="#63e4c2" stop-opacity=".14"/><stop offset="1" stop-color="#63e4c2" stop-opacity=".35"/></linearGradient></defs>
+<rect width="320" height="180" fill="url(#map-surface)"/><g id="map-objects"></g><rect width="320" height="180" fill="url(#map-grid)" pointer-events="none"/>
+<path id="map-viewcone" fill="url(#map-cone-color)" stroke="#70dabe" stroke-opacity=".62" stroke-width=".85"/>
+<path id="map-track" fill="none" stroke="#9ab6ff" stroke-width="1.15" stroke-dasharray="3 2" opacity=".85"/><g id="map-keymarks"></g><g id="map-cast"></g>
+<line id="map-line" stroke="#d0fff1" stroke-opacity=".83" stroke-width=".85" stroke-dasharray="3 2"/>
+<g id="map-aim" class="map-handle"><circle r="5.8" fill="#182321" stroke="#ffc985" stroke-width="1.2"/><path d="M-8 0H8M0-8V8" stroke="#ffc985" stroke-width=".75"/></g>
+<g id="map-eye" class="map-handle"><rect x="-7" y="-5" width="11" height="10" rx="2.4" fill="#9aefd6" stroke="#102b24" stroke-width="1.2"/><path d="M4-2.8 9-5V5L4 2.8Z" fill="#9aefd6" stroke="#102b24" stroke-width="1.2"/></g>
+<line id="map-ruler-line" stroke="#d6e2e5" stroke-width="1"/><text id="map-ruler" x="12" y="173" class="map-axis">1 m</text><text x="283" y="169" class="map-axis">X →</text><text x="302" y="169" class="map-axis">Z ↓</text>
+</svg>
+<div class="map-actions"><button id="map-eye-focus" type="button" aria-pressed="true">Camera</button><button id="map-aim-focus" type="button" aria-pressed="false">Aim</button><button id="map-fit" type="button">Fit map</button><button id="map-remove-key" type="button">Remove key</button><button id="map-reset" type="button">Reset shot</button></div>
+<p id="map-time"></p><output id="map-readout" aria-label="Camera and aim coordinates"></output><div id="map-keys" role="group" aria-label="Camera keys for this shot"></div><p id="map-status" role="status"></p>
+</section>
+<div id="edit-tools" role="group" aria-label="Move characters and props" hidden><div id="edit-toolbar"><label for="edit-target">Move</label><select id="edit-target" aria-label="Select a character or prop"><option value="">Select an object</option></select><button id="transform-toggle" type="button" aria-expanded="false" aria-controls="transform-controls" disabled>Position</button><button id="texture-toggle" type="button" aria-expanded="false" aria-controls="texture-controls" disabled>Texture</button><button id="edit-left" type="button" aria-label="Nudge left" title="Nudge left" disabled>←</button><button id="edit-right" type="button" aria-label="Nudge right" title="Nudge right" disabled>→</button><button id="edit-near" type="button" aria-label="Nudge toward camera" title="Nudge toward camera" disabled>↓</button><button id="edit-far" type="button" aria-label="Nudge away from camera" title="Nudge away from camera" disabled>↑</button><button id="builder-open" type="button" aria-controls="builder-panel" aria-expanded="false">Scene Builder</button><button id="perf-open" type="button" aria-controls="perf-panel" aria-expanded="false" hidden>Movement presets</button><span id="perf-count" hidden></span><button id="edit-undo" type="button" disabled>Undo</button><button id="edit-reset" type="button" disabled>Reset moves</button></div>
+<div id="transform-controls" role="group" aria-label="Precise position and rotation offsets" hidden>
+<div class="transform-axis"><div class="transform-dial" id="transform-dial-x" title="Drag to adjust, double-click to reset"><input id="transform-range-x" type="range" min="-8" max="8" step="0.01" value="0" aria-label="X position offset in meters dial"><span data-dial-needle aria-hidden="true"></span></div><label for="transform-x">X (m)</label><input id="transform-x" type="number" min="-8" max="8" step="0.01" value="0" aria-label="X position offset in meters"></div>
+<div class="transform-axis"><div class="transform-dial" id="transform-dial-y" title="Drag to adjust, double-click to reset"><input id="transform-range-y" type="range" min="-4" max="4" step="0.01" value="0" aria-label="Y height offset in meters dial"><span data-dial-needle aria-hidden="true"></span></div><label for="transform-y">Y (m)</label><input id="transform-y" type="number" min="-4" max="4" step="0.01" value="0" aria-label="Y height offset in meters"></div>
+<div class="transform-axis"><div class="transform-dial" id="transform-dial-z" title="Drag to adjust, double-click to reset"><input id="transform-range-z" type="range" min="-8" max="8" step="0.01" value="0" aria-label="Z depth offset in meters dial"><span data-dial-needle aria-hidden="true"></span></div><label for="transform-z">Z (m)</label><input id="transform-z" type="number" min="-8" max="8" step="0.01" value="0" aria-label="Z depth offset in meters"></div>
+<div class="transform-axis"><div class="transform-dial" id="transform-dial-yaw" title="Drag to adjust, double-click to reset"><input id="transform-range-yaw" type="range" min="-180" max="180" step="1" value="0" aria-label="Turn offset in degrees dial"><span data-dial-needle aria-hidden="true"></span></div><label for="transform-yaw">Turn (°)</label><input id="transform-yaw" type="number" min="-180" max="180" step="1" value="0" aria-label="Turn offset in degrees"></div>
+</div>
+<section id="texture-controls" aria-label="Furniture texture and saved presets" hidden>
+<div class="texture-row"><label for="texture-material">Finish</label><select id="texture-material">
+<option value="auto">Auto (original)</option><option value="none">No texture</option><option value="wood">Wood</option><option value="fabric">Fabric</option><option value="leather">Leather</option><option value="plaster">Plaster</option><option value="concrete">Concrete</option></select>
+<label for="texture-contrast">Contrast</label><input id="texture-contrast" type="number" min="0" max="2" step=".01" value="1">
+<label for="texture-scale">Scale</label><input id="texture-scale" type="number" min=".33" max="3" step=".01" value="1"><button id="texture-apply" type="button">Apply texture</button>
+</div><div class="texture-row"><label for="texture-preset-name">Preset name</label><input id="texture-preset-name" maxlength="44" placeholder="Name this finish" autocomplete="off"><button id="texture-save" type="button">Save preset</button>
+<label for="texture-presets">Saved</label><select id="texture-presets"><option value="">Choose a preset</option></select><button id="texture-use" type="button">Apply preset</button></div>
+<p id="texture-status" role="status"></p>
+</section>
+<span id="edit-feedback" role="status"></span></div>
+<p id="ghost-help" role="status" hidden>Drag to look · WASD to fly · Q/E for height · Esc to exit</p><div id="ghost-keys" role="group" aria-label="Ghost movement controls" hidden><button id="ghost-w" type="button">Forward</button><button id="ghost-s" type="button">Back</button><button id="ghost-a" type="button">Left</button><button id="ghost-d" type="button">Right</button><button id="ghost-e" type="button">Up</button><button id="ghost-q" type="button">Down</button></div>
+<section id="perf-panel" aria-labelledby="perf-title" hidden>
+<div class="perf-flex"><h3 id="perf-title">Movement presets</h3><button id="perf-close" type="button" aria-label="Close movement presets">Close</button></div>
+<div class="perf-picks"><label>Actor <select id="perf-actor"></select></label><label>Category <select id="perf-filter"><option value="">Everyday movements</option></select></label><label id="perf-selected">Preset <select id="perf-preset"></select></label></div>
+<p>Use different actors at the same time, or stack one actor’s moves in order.</p>
+<div class="perf-flex"><button id="perf-add" type="button">Add at playhead</button><button id="perf-stack" type="button">Stack after last</button><output id="perf-time"></output></div>
+<p id="perf-status" role="status"></p><ul id="perf-list" aria-label="Moves for this scene"></ul>
+</section><div class="transport"><button id="play" type="button">Play</button><button id="previous" type="button" aria-label="Previous frame">−1f</button><button id="next" type="button" aria-label="Next frame">+1f</button><input id="seek" type="range" min="0" value="0" aria-label="Timeline"><output id="time"></output><button id="ghost-toggle" type="button" aria-pressed="false">Ghost Mode</button><input type="file" id="reference-video-file" accept=".mp4,.webm,video/mp4,video/webm" hidden><button id="reference-video-toggle" type="button" aria-controls="reference-video-controls" aria-expanded="false">Reference video</button><output id="reference-video-file-status" class="muted small" role="status"></output><button id="camera-draft-toggle" type="button" aria-expanded="false" aria-controls="camera-draft-controls">Compare camera</button><button id="map-toggle" type="button" aria-expanded="false" aria-controls="shot-map">Shot Map</button><button id="game-toggle" type="button" aria-pressed="false" hidden>Game Mode</button><button id="full" type="button">Fullscreen</button><output id="camera-draft-notice" role="status"></output></div><div class="cut-rail" id="cuts" aria-label="Shot markers"></div>
+<div id="take-row" role="group" aria-label="Scene take recording"><button id="record-take" type="button">Record take</button><button id="pause-take" type="button" hidden>Pause take</button><label id="take-angle-wrap" hidden>Next camera angle <select id="take-angle"><option value="original">Scene camera</option><option value="left">Left angle</option><option value="right">Right angle</option><option value="high">High angle</option></select></label><button id="finish-take" type="button" hidden>Finish take</button><button id="close-take" type="button" hidden>Close take</button><span id="take-state" role="status">Play previews. A take records scene time, not your screen or microphone.</span></div></div>
+<p id="player-error" role="status"></p>
+<details id="scene-tools" class="details"><summary>Scene tools and exports</summary><p id="pbr-status" class="muted small" role="status" hidden></p><button id="material-open" type="button" hidden>Review glass materials</button>
+<div class="actions"><button id="copy-prompt">Copy video prompt</button><button id="copy-handoff">Copy Scene handoff</button><button id="download">Download scene plan</button><button id="sample">Load Studio Camera Rehearsal</button></div>
+<p class="muted" id="copy-status" role="status">3D preview assembled in this browser with timed subtitles. No synthesized voice or finished video.</p>
+<details id="lighting-settings" class="details"><summary>Lighting settings</summary>
+<p id="light-help" class="muted small">Add a lighting sequence with “the sun sets” or “sunlight moves”.</p>
+<div id="light-sequence" hidden>
+<label for="light-cursor">Lighting sequence preview</label>
+<div class="light-controls"><input id="light-cursor" type="range" min="0" max="0" value="0"><output id="light-time">0.00 s</output></div>
+<button id="light-sync" type="button">Match playhead</button><p class="muted small">Preview the lighting at a different time without moving the camera. Playback and MP4 still follow the main timeline.</p>
+</div></details>
+<section id="mp4-tools" aria-labelledby="mp4-title">
+<h3 class="mp4-title" id="mp4-title">Export MP4</h3>
+<p class="muted" id="mp4-note">Rendered on this device. Preview video only, with no synthesized audio.</p>
+<div class="actions mp4-options">
+<label>Frame rate <select id="mp4-rate"><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+<label>Resolution <select id="mp4-size"><option value="720">720p</option><option value="1080">1080p</option></select></label>
+<label><input type="checkbox" id="mp4-captions" checked>Include captions</label>
+<button id="mp4-start" type="button" aria-describedby="mp4-note">Render MP4</button>
+<button id="mp4-cancel" type="button" hidden>Cancel export</button>
+<a id="mp4-download" download hidden>Download MP4</a>
+</div>
+<progress id="mp4-progress" max="100" value="0" aria-label="MP4 render progress" hidden></progress>
+<p id="mp4-status" class="muted" role="status"></p>
+</section>
+<details class="details"><summary>Shot list, dialogue and planning notes</summary><div id="notes"></div></details><details class="details"><summary>Build a custom prop</summary><p>Describe a supported shape, color and position, or paste a blueprint for an object made from several shapes. MotionCast builds it on this device.</p><div class="actions"><button type="button" id="try-blueprint">Load blueprint example</button><button type="button" id="copy-blueprint">Copy ChatGPT blueprint guide</button></div></details><details class="details"><summary>Try ten different sets</summary><div class="actions"><select id="world-example" aria-label="Example scene"></select><button id="example-use">Load into Scene Direction</button></div></details></details></section>
+<details id="history" class="details" hidden><summary>V2 history on this device</summary><div class="actions"><select id="saved" aria-label="Saved V2 scenes"></select><button id="restore">Open scene</button></div></details>
+</main><dialog id="material-lab" aria-labelledby="material-title"><header><h2 id="material-title">Textured asset preview</h2><button id="material-close" type="button">Close</button></header><canvas id="material-canvas" aria-label="Three.js physically based asset preview"></canvas><p id="material-status" class="muted" role="status"></p><p class="muted">This is a material preview. The main scene and MP4 still use the lighter preview renderer.</p><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/GlassVaseFlowers">Glass Vase Flowers: CC0 source and credits</a></dialog>
+<script id="v2-base" type="application/json">%%V2BASE%%</script>
+<script id="v2-rig" type="application/json">%%V2RIG%%</script>
+<script id="v2-props" type="application/json">%%V2PROPS%%</script>
+<script id="v2-locations" type="application/json">%%V2LOCATIONS%%</script>
+<script src="./v2/runtime.js" defer></script><script src="./v2/workspace.js" defer></script>
+</body></html>

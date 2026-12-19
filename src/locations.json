@@ -1,0 +1,1958 @@
+{
+  "film-loft": {
+    "scene": {
+      "title": "Film Loft",
+      "lighting": {
+        "sun_direction": [
+          -0.48,
+          0.61,
+          0.63
+        ],
+        "ambient": 0.77,
+        "key": 0.37,
+        "ambient_color": [
+          0.99,
+          0.945,
+          0.875
+        ],
+        "sun_color": [
+          1,
+          0.909,
+          0.742
+        ],
+        "fog_color": [
+          0.73,
+          0.59,
+          0.46
+        ],
+        "fog_near": 9.2,
+        "fog_far": 23,
+        "fog_strength": 0.18,
+        "sky_top": [
+          0.8,
+          0.68,
+          0.57
+        ],
+        "sky_bottom": [
+          0.93,
+          0.81,
+          0.68
+        ]
+      },
+      "objects": [
+        {
+          "type": "plane",
+          "name": "Oak loft subfloor",
+          "center": [
+            0,
+            -0.004,
+            1.2
+          ],
+          "color": [
+            0.4196,
+            0.302,
+            0.2157
+          ],
+          "size": [
+            12.8,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 01",
+          "center": [
+            -5.89,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6196,
+            0.4588,
+            0.3216
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 02",
+          "center": [
+            -5.27,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6431,
+            0.4902,
+            0.349
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 03",
+          "center": [
+            -4.65,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6588,
+            0.5059,
+            0.3608
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 04",
+          "center": [
+            -4.03,
+            0,
+            1.2
+          ],
+          "color": [
+            0.5922,
+            0.4431,
+            0.3098
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 05",
+          "center": [
+            -3.41,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6941,
+            0.5412,
+            0.3843
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 06",
+          "center": [
+            -2.79,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6078,
+            0.4549,
+            0.3176
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 07",
+          "center": [
+            -2.17,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6196,
+            0.4588,
+            0.3216
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 08",
+          "center": [
+            -1.55,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6431,
+            0.4902,
+            0.349
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 09",
+          "center": [
+            -0.93,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6588,
+            0.5059,
+            0.3608
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 10",
+          "center": [
+            -0.31,
+            0,
+            1.2
+          ],
+          "color": [
+            0.5922,
+            0.4431,
+            0.3098
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 11",
+          "center": [
+            0.31,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6941,
+            0.5412,
+            0.3843
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 12",
+          "center": [
+            0.93,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6078,
+            0.4549,
+            0.3176
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 13",
+          "center": [
+            1.55,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6196,
+            0.4588,
+            0.3216
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 14",
+          "center": [
+            2.17,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6431,
+            0.4902,
+            0.349
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 15",
+          "center": [
+            2.79,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6588,
+            0.5059,
+            0.3608
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 16",
+          "center": [
+            3.41,
+            0,
+            1.2
+          ],
+          "color": [
+            0.5922,
+            0.4431,
+            0.3098
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 17",
+          "center": [
+            4.03,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6941,
+            0.5412,
+            0.3843
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 18",
+          "center": [
+            4.65,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6078,
+            0.4549,
+            0.3176
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 19",
+          "center": [
+            5.27,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6196,
+            0.4588,
+            0.3216
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Loft oak plank 20",
+          "center": [
+            5.89,
+            0,
+            1.2
+          ],
+          "color": [
+            0.6431,
+            0.4902,
+            0.349
+          ],
+          "size": [
+            0.611,
+            13
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Warm plaster rear wall",
+          "center": [
+            0,
+            2.22,
+            -4.67
+          ],
+          "color": [
+            0.7647,
+            0.6627,
+            0.5882
+          ],
+          "size": [
+            11.9,
+            4.44,
+            0.26
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Almond plaster left return",
+          "center": [
+            -5.95,
+            2.22,
+            -0.96
+          ],
+          "color": [
+            0.7137,
+            0.6039,
+            0.5137
+          ],
+          "size": [
+            0.24,
+            4.44,
+            7.42
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Clay plaster right return",
+          "center": [
+            5.95,
+            2.22,
+            -0.96
+          ],
+          "color": [
+            0.6824,
+            0.5451,
+            0.451
+          ],
+          "size": [
+            0.24,
+            4.44,
+            7.42
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Rear skirting",
+          "center": [
+            0,
+            0.07,
+            -4.495
+          ],
+          "color": [
+            0.4392,
+            0.3412,
+            0.2667
+          ],
+          "size": [
+            11.68,
+            0.14,
+            0.065
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Left skirting",
+          "center": [
+            -5.801,
+            0.07,
+            -0.96
+          ],
+          "color": [
+            0.4471,
+            0.3451,
+            0.2588
+          ],
+          "size": [
+            0.055,
+            0.14,
+            7.1
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Right skirting",
+          "center": [
+            5.801,
+            0.07,
+            -0.96
+          ],
+          "color": [
+            0.4471,
+            0.3451,
+            0.2588
+          ],
+          "size": [
+            0.055,
+            0.14,
+            7.1
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Exposed loft lintel",
+          "center": [
+            0,
+            4.15,
+            -4.25
+          ],
+          "color": [
+            0.4941,
+            0.3569,
+            0.251
+          ],
+          "size": [
+            11.78,
+            0.3,
+            0.31
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Graphite window frame",
+          "center": [
+            -2.92,
+            2.49,
+            -4.501
+          ],
+          "color": [
+            0.3059,
+            0.2863,
+            0.2549
+          ],
+          "size": [
+            4.29,
+            2.62,
+            0.052
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Diffuse loft glazing 0 0",
+          "center": [
+            -4.45,
+            1.89,
+            -4.463
+          ],
+          "color": [
+            0.9098,
+            0.7725,
+            0.6275
+          ],
+          "size": [
+            0.966,
+            1.14,
+            0.026
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Diffuse loft glazing 0 1",
+          "center": [
+            -4.45,
+            3.09,
+            -4.463
+          ],
+          "color": [
+            0.9098,
+            0.7647,
+            0.6392
+          ],
+          "size": [
+            0.966,
+            1.14,
+            0.026
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Diffuse loft glazing 1 0",
+          "center": [
+            -3.43,
+            1.89,
+            -4.463
+          ],
+          "color": [
+            0.9412,
+            0.8196,
+            0.6706
+          ],
+          "size": [
+            0.966,
+            1.14,
+            0.026
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Diffuse loft glazing 1 1",
+          "center": [
+            -3.43,
+            3.09,
+            -4.463
+          ],
+          "color": [
+            0.8745,
+            0.7255,
+            0.5961
+          ],
+          "size": [
+            0.966,
+            1.14,
+            0.026
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Diffuse loft glazing 2 0",
+          "center": [
+            -2.41,
+            1.89,
+            -4.463
+          ],
+          "color": [
+            0.9412,
+            0.7961,
+            0.6667
+          ],
+          "size": [
+            0.966,
+            1.14,
+            0.026
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Diffuse loft glazing 2 1",
+          "center": [
+            -2.41,
+            3.09,
+            -4.463
+          ],
+          "color": [
+            0.9098,
+            0.7529,
+            0.6118
+          ],
+          "size": [
+            0.966,
+            1.14,
+            0.026
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Diffuse loft glazing 3 0",
+          "center": [
+            -1.3900000000000001,
+            1.89,
+            -4.463
+          ],
+          "color": [
+            0.9294,
+            0.7961,
+            0.6431
+          ],
+          "size": [
+            0.966,
+            1.14,
+            0.026
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Diffuse loft glazing 3 1",
+          "center": [
+            -1.3900000000000001,
+            3.09,
+            -4.463
+          ],
+          "color": [
+            0.9647,
+            0.8471,
+            0.698
+          ],
+          "size": [
+            0.966,
+            1.14,
+            0.026
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Oak window sill",
+          "center": [
+            -2.92,
+            1.145,
+            -4.392
+          ],
+          "color": [
+            0.5412,
+            0.3882,
+            0.2784
+          ],
+          "size": [
+            4.42,
+            0.12,
+            0.24
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Sofa wool rug",
+          "center": [
+            -3.28,
+            0.008,
+            -0.36
+          ],
+          "color": [
+            0.4863,
+            0.3961,
+            0.3098
+          ],
+          "size": [
+            3.62,
+            2.92
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Rug woven selvedge",
+          "center": [
+            -3.28,
+            0.012,
+            -1.67
+          ],
+          "color": [
+            0.6314,
+            0.5137,
+            0.4078
+          ],
+          "size": [
+            3.47,
+            0.024
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Rug woven selvedge",
+          "center": [
+            -3.28,
+            0.012,
+            -1.59
+          ],
+          "color": [
+            0.6314,
+            0.5137,
+            0.4078
+          ],
+          "size": [
+            3.47,
+            0.024
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Rug woven selvedge",
+          "center": [
+            -3.28,
+            0.012,
+            0.87
+          ],
+          "color": [
+            0.6314,
+            0.5137,
+            0.4078
+          ],
+          "size": [
+            3.47,
+            0.024
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Rug woven selvedge",
+          "center": [
+            -3.28,
+            0.012,
+            0.95
+          ],
+          "color": [
+            0.6314,
+            0.5137,
+            0.4078
+          ],
+          "size": [
+            3.47,
+            0.024
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa walnut foot",
+          "center": [
+            -4.44,
+            0.082,
+            -1.89
+          ],
+          "color": [
+            0.3294,
+            0.2627,
+            0.1961
+          ],
+          "size": [
+            0.14,
+            0.16,
+            0.15
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa walnut foot",
+          "center": [
+            -4.44,
+            0.082,
+            -1.16
+          ],
+          "color": [
+            0.3294,
+            0.2627,
+            0.1961
+          ],
+          "size": [
+            0.14,
+            0.16,
+            0.15
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa walnut foot",
+          "center": [
+            -2.16,
+            0.082,
+            -1.89
+          ],
+          "color": [
+            0.3294,
+            0.2627,
+            0.1961
+          ],
+          "size": [
+            0.14,
+            0.16,
+            0.15
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa walnut foot",
+          "center": [
+            -2.16,
+            0.082,
+            -1.16
+          ],
+          "color": [
+            0.3294,
+            0.2627,
+            0.1961
+          ],
+          "size": [
+            0.14,
+            0.16,
+            0.15
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Cognac sofa upholstered base",
+          "center": [
+            -3.3,
+            0.315,
+            -1.52
+          ],
+          "color": [
+            0.5412,
+            0.3451,
+            0.2431
+          ],
+          "size": [
+            2.96,
+            0.34,
+            1.03
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Cognac sofa back",
+          "center": [
+            -3.3,
+            0.64,
+            -1.985
+          ],
+          "color": [
+            0.5686,
+            0.3647,
+            0.2549
+          ],
+          "size": [
+            2.96,
+            0.6,
+            0.17
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Cognac sofa arm",
+          "center": [
+            -4.67,
+            0.52,
+            -1.5
+          ],
+          "color": [
+            0.651,
+            0.4431,
+            0.3059
+          ],
+          "size": [
+            0.205,
+            0.42,
+            1.06
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Cognac sofa arm",
+          "center": [
+            -1.93,
+            0.52,
+            -1.5
+          ],
+          "color": [
+            0.651,
+            0.4431,
+            0.3059
+          ],
+          "size": [
+            0.205,
+            0.42,
+            1.06
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa seat cushion 0",
+          "center": [
+            -4.15,
+            0.514,
+            -1.43
+          ],
+          "color": [
+            0.6863,
+            0.4706,
+            0.3373
+          ],
+          "size": [
+            0.805,
+            0.19,
+            0.74
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa back cushion 0",
+          "center": [
+            -4.15,
+            0.741,
+            -1.835
+          ],
+          "color": [
+            0.6627,
+            0.4471,
+            0.3137
+          ],
+          "size": [
+            0.805,
+            0.35,
+            0.22
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa seat cushion 1",
+          "center": [
+            -3.3,
+            0.514,
+            -1.43
+          ],
+          "color": [
+            0.6863,
+            0.4706,
+            0.3373
+          ],
+          "size": [
+            0.805,
+            0.19,
+            0.74
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa back cushion 1",
+          "center": [
+            -3.3,
+            0.741,
+            -1.835
+          ],
+          "color": [
+            0.6627,
+            0.4471,
+            0.3137
+          ],
+          "size": [
+            0.805,
+            0.35,
+            0.22
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa seat cushion 2",
+          "center": [
+            -2.45,
+            0.514,
+            -1.43
+          ],
+          "color": [
+            0.6863,
+            0.4706,
+            0.3373
+          ],
+          "size": [
+            0.805,
+            0.19,
+            0.74
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sofa back cushion 2",
+          "center": [
+            -2.45,
+            0.741,
+            -1.835
+          ],
+          "color": [
+            0.6627,
+            0.4471,
+            0.3137
+          ],
+          "size": [
+            0.805,
+            0.35,
+            0.22
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Oat linen accent pillow",
+          "center": [
+            -4.29,
+            0.81,
+            -1.667
+          ],
+          "color": [
+            0.8353,
+            0.7294,
+            0.5647
+          ],
+          "size": [
+            0.36,
+            0.31,
+            0.15
+          ],
+          "yaw": 9
+        },
+        {
+          "type": "box",
+          "name": "Muted green accent pillow",
+          "center": [
+            -2.27,
+            0.8,
+            -1.676
+          ],
+          "color": [
+            0.4549,
+            0.4784,
+            0.3608
+          ],
+          "size": [
+            0.35,
+            0.3,
+            0.14
+          ],
+          "yaw": -8
+        },
+        {
+          "type": "cylinder",
+          "name": "Round coffee table top",
+          "center": [
+            -3.43,
+            0.413,
+            -0.047
+          ],
+          "color": [
+            0.5216,
+            0.3804,
+            0.2784
+          ],
+          "radius": 0.482,
+          "height": 0.075,
+          "segments": 18
+        },
+        {
+          "type": "cylinder",
+          "name": "Round coffee table pedestal",
+          "center": [
+            -3.43,
+            0.212,
+            -0.047
+          ],
+          "color": [
+            0.3059,
+            0.2627,
+            0.2078
+          ],
+          "radius": 0.095,
+          "height": 0.35,
+          "segments": 18
+        },
+        {
+          "type": "cylinder",
+          "name": "Round coffee table floor plate",
+          "center": [
+            -3.43,
+            0.033,
+            -0.047
+          ],
+          "color": [
+            0.3255,
+            0.2706,
+            0.2157
+          ],
+          "radius": 0.246,
+          "height": 0.058,
+          "segments": 18
+        },
+        {
+          "type": "box",
+          "name": "Coffee table closed folio",
+          "center": [
+            -3.47,
+            0.469,
+            -0.045
+          ],
+          "color": [
+            0.3961,
+            0.3647,
+            0.3059
+          ],
+          "size": [
+            0.27,
+            0.03,
+            0.2
+          ],
+          "yaw": 13
+        },
+        {
+          "type": "box",
+          "name": "Walnut writing desk top",
+          "center": [
+            0.1,
+            0.78,
+            -3.64
+          ],
+          "color": [
+            0.4902,
+            0.3373,
+            0.2314
+          ],
+          "size": [
+            2.02,
+            0.091,
+            0.78
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Writing desk dark leg",
+          "center": [
+            -0.78,
+            0.368,
+            -3.96
+          ],
+          "color": [
+            0.2863,
+            0.251,
+            0.2235
+          ],
+          "size": [
+            0.074,
+            0.735,
+            0.074
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Writing desk dark leg",
+          "center": [
+            -0.78,
+            0.368,
+            -3.34
+          ],
+          "color": [
+            0.2863,
+            0.251,
+            0.2235
+          ],
+          "size": [
+            0.074,
+            0.735,
+            0.074
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Writing desk dark leg",
+          "center": [
+            0.98,
+            0.368,
+            -3.96
+          ],
+          "color": [
+            0.2863,
+            0.251,
+            0.2235
+          ],
+          "size": [
+            0.074,
+            0.735,
+            0.074
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Writing desk dark leg",
+          "center": [
+            0.98,
+            0.368,
+            -3.34
+          ],
+          "color": [
+            0.2863,
+            0.251,
+            0.2235
+          ],
+          "size": [
+            0.074,
+            0.735,
+            0.074
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Desk modesty apron",
+          "center": [
+            0.1,
+            0.675,
+            -3.937
+          ],
+          "color": [
+            0.4196,
+            0.2863,
+            0.1843
+          ],
+          "size": [
+            1.82,
+            0.14,
+            0.067
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Closed slate laptop",
+          "center": [
+            0.13,
+            0.838,
+            -3.65
+          ],
+          "color": [
+            0.4667,
+            0.4706,
+            0.4588
+          ],
+          "size": [
+            0.43,
+            0.026,
+            0.31
+          ],
+          "yaw": -9
+        },
+        {
+          "type": "cylinder",
+          "name": "Desk lamp pedestal",
+          "center": [
+            -0.605,
+            0.836,
+            -3.85
+          ],
+          "color": [
+            0.4314,
+            0.3373,
+            0.2235
+          ],
+          "radius": 0.142,
+          "height": 0.024,
+          "segments": 18
+        },
+        {
+          "type": "cylinder",
+          "name": "Desk lamp post",
+          "center": [
+            -0.605,
+            1.025,
+            -3.85
+          ],
+          "color": [
+            0.4902,
+            0.3804,
+            0.2392
+          ],
+          "radius": 0.027,
+          "height": 0.353,
+          "segments": 18
+        },
+        {
+          "type": "cylinder",
+          "name": "Desk lamp amber shade",
+          "center": [
+            -0.605,
+            1.226,
+            -3.85
+          ],
+          "color": [
+            0.8196,
+            0.6392,
+            0.451
+          ],
+          "radius": 0.135,
+          "height": 0.151,
+          "segments": 18
+        },
+        {
+          "type": "cylinder",
+          "name": "Desk lamp warm underside",
+          "center": [
+            -0.605,
+            1.146,
+            -3.85
+          ],
+          "color": [
+            0.9176,
+            0.8157,
+            0.6196
+          ],
+          "radius": 0.104,
+          "height": 0.012,
+          "segments": 18
+        },
+        {
+          "type": "box",
+          "name": "Desk chair seat",
+          "center": [
+            0.2,
+            0.463,
+            -2.935
+          ],
+          "color": [
+            0.3725,
+            0.3882,
+            0.3176
+          ],
+          "size": [
+            0.5,
+            0.091,
+            0.49
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Desk chair back",
+          "center": [
+            0.2,
+            0.775,
+            -2.727
+          ],
+          "color": [
+            0.4431,
+            0.4314,
+            0.3451
+          ],
+          "size": [
+            0.49,
+            0.44,
+            0.064
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Desk chair frame",
+          "center": [
+            -0.001,
+            0.217,
+            -3.12
+          ],
+          "color": [
+            0.298,
+            0.2588,
+            0.2157
+          ],
+          "size": [
+            0.049,
+            0.43,
+            0.049
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Desk chair frame",
+          "center": [
+            -0.001,
+            0.217,
+            -2.75
+          ],
+          "color": [
+            0.298,
+            0.2588,
+            0.2157
+          ],
+          "size": [
+            0.049,
+            0.43,
+            0.049
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Desk chair frame",
+          "center": [
+            0.401,
+            0.217,
+            -3.12
+          ],
+          "color": [
+            0.298,
+            0.2588,
+            0.2157
+          ],
+          "size": [
+            0.049,
+            0.43,
+            0.049
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Desk chair frame",
+          "center": [
+            0.401,
+            0.217,
+            -2.75
+          ],
+          "color": [
+            0.298,
+            0.2588,
+            0.2157
+          ],
+          "size": [
+            0.049,
+            0.43,
+            0.049
+          ]
+        },
+        {
+          "type": "plane",
+          "name": "Bed alcove woven mat",
+          "center": [
+            3.5,
+            0.007,
+            -2.3
+          ],
+          "color": [
+            0.6157,
+            0.5176,
+            0.4275
+          ],
+          "size": [
+            3.25,
+            3.87
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Bed walnut headboard",
+          "center": [
+            3.53,
+            0.702,
+            -3.943
+          ],
+          "color": [
+            0.451,
+            0.3137,
+            0.2235
+          ],
+          "size": [
+            2.11,
+            1.38,
+            0.124
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Bed recessed frame",
+          "center": [
+            3.53,
+            0.274,
+            -2.62
+          ],
+          "color": [
+            0.4745,
+            0.3569,
+            0.2627
+          ],
+          "size": [
+            2.07,
+            0.39,
+            2.62
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Bed platform foot",
+          "center": [
+            2.66,
+            0.08,
+            -3.65
+          ],
+          "color": [
+            0.3255,
+            0.2471,
+            0.1961
+          ],
+          "size": [
+            0.13,
+            0.16,
+            0.16
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Bed platform foot",
+          "center": [
+            2.66,
+            0.08,
+            -1.58
+          ],
+          "color": [
+            0.3255,
+            0.2471,
+            0.1961
+          ],
+          "size": [
+            0.13,
+            0.16,
+            0.16
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Bed platform foot",
+          "center": [
+            4.4,
+            0.08,
+            -3.65
+          ],
+          "color": [
+            0.3255,
+            0.2471,
+            0.1961
+          ],
+          "size": [
+            0.13,
+            0.16,
+            0.16
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Bed platform foot",
+          "center": [
+            4.4,
+            0.08,
+            -1.58
+          ],
+          "color": [
+            0.3255,
+            0.2471,
+            0.1961
+          ],
+          "size": [
+            0.13,
+            0.16,
+            0.16
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Oat mattress",
+          "center": [
+            3.53,
+            0.557,
+            -2.62
+          ],
+          "color": [
+            0.7961,
+            0.7176,
+            0.6157
+          ],
+          "size": [
+            1.99,
+            0.2,
+            2.54
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Cream duvet",
+          "center": [
+            3.53,
+            0.687,
+            -2.33
+          ],
+          "color": [
+            0.8667,
+            0.7804,
+            0.6627
+          ],
+          "size": [
+            1.94,
+            0.12,
+            1.83
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sienna folded throw",
+          "center": [
+            3.53,
+            0.765,
+            -1.66
+          ],
+          "color": [
+            0.6471,
+            0.3725,
+            0.2627
+          ],
+          "size": [
+            1.95,
+            0.052,
+            0.516
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Sienna throw fold",
+          "center": [
+            3.53,
+            0.735,
+            -1.414
+          ],
+          "color": [
+            0.5529,
+            0.3176,
+            0.2275
+          ],
+          "size": [
+            1.95,
+            0.064,
+            0.029
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Ivory sleeping pillow",
+          "center": [
+            3.015,
+            0.746,
+            -3.49
+          ],
+          "color": [
+            0.9059,
+            0.8118,
+            0.6784
+          ],
+          "size": [
+            0.852,
+            0.183,
+            0.532
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Ivory sleeping pillow",
+          "center": [
+            4.045,
+            0.746,
+            -3.49
+          ],
+          "color": [
+            0.9059,
+            0.8118,
+            0.6784
+          ],
+          "size": [
+            0.852,
+            0.183,
+            0.532
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Walnut bedside cabinet",
+          "center": [
+            4.99,
+            0.344,
+            -3.46
+          ],
+          "color": [
+            0.5137,
+            0.3725,
+            0.2745
+          ],
+          "size": [
+            0.65,
+            0.674,
+            0.59
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Bedside drawer inset",
+          "center": [
+            4.99,
+            0.471,
+            -3.155
+          ],
+          "color": [
+            0.6157,
+            0.4706,
+            0.3451
+          ],
+          "size": [
+            0.57,
+            0.25,
+            0.025
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Bedside drawer pull",
+          "center": [
+            4.99,
+            0.48,
+            -3.132
+          ],
+          "color": [
+            0.3255,
+            0.2471,
+            0.2078
+          ],
+          "size": [
+            0.13,
+            0.03,
+            0.024
+          ]
+        },
+        {
+          "type": "cylinder",
+          "name": "Bedside lamp base",
+          "center": [
+            5,
+            0.711,
+            -3.46
+          ],
+          "color": [
+            0.4039,
+            0.3294,
+            0.2706
+          ],
+          "radius": 0.137,
+          "height": 0.05,
+          "segments": 18
+        },
+        {
+          "type": "cylinder",
+          "name": "Bedside lamp stem",
+          "center": [
+            5,
+            0.845,
+            -3.46
+          ],
+          "color": [
+            0.4039,
+            0.3294,
+            0.2706
+          ],
+          "radius": 0.028,
+          "height": 0.24,
+          "segments": 18
+        },
+        {
+          "type": "cylinder",
+          "name": "Bedside lamp linen shade",
+          "center": [
+            5,
+            1.054,
+            -3.46
+          ],
+          "color": [
+            0.8588,
+            0.7176,
+            0.5059
+          ],
+          "radius": 0.169,
+          "height": 0.245,
+          "segments": 18
+        },
+        {
+          "type": "cylinder",
+          "name": "Bedside lamp cream diffuser",
+          "center": [
+            5,
+            0.928,
+            -3.46
+          ],
+          "color": [
+            0.9333,
+            0.8196,
+            0.6353
+          ],
+          "radius": 0.14,
+          "height": 0.012,
+          "segments": 18
+        },
+        {
+          "type": "box",
+          "name": "Clay alcove accent panel",
+          "center": [
+            5.785,
+            2.39,
+            -2.87
+          ],
+          "color": [
+            0.6471,
+            0.5098,
+            0.4314
+          ],
+          "size": [
+            0.05,
+            2.65,
+            2.62
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Right ceiling joist",
+          "center": [
+            4.27,
+            4.15,
+            -0.925
+          ],
+          "color": [
+            0.5294,
+            0.3922,
+            0.2941
+          ],
+          "size": [
+            0.22,
+            0.24,
+            6.89
+          ]
+        },
+        {
+          "type": "box",
+          "name": "Left ceiling joist",
+          "center": [
+            -4.27,
+            4.15,
+            -0.925
+          ],
+          "color": [
+            0.5294,
+            0.3922,
+            0.2941
+          ],
+          "size": [
+            0.22,
+            0.24,
+            6.89
+          ]
+        }
+      ]
+    }
+  }
+}
