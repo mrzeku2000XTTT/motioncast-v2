@@ -10,12 +10,13 @@ test("auto reduces a struggling preview, recovers only after sustained fast fram
  const s=q.create();
  for(let i=0;i<68;i++)q.sample(s,1/32);
  assert.equal(s.tier,1);assert.equal(s.fps,32);
- for(let i=0;i<312;i++)q.sample(s,1/60);
+ for(let i=0;i<372;i++)q.sample(s,1/60);
  assert.equal(s.tier,2);assert.ok(s.fps>=57);
 });
-test("accidental background gaps do not drive quality decisions",()=>{
+test("visible stalls count and explicitly excluded hidden intervals do not",()=>{
  const s=q.create();
- assert.equal(q.sample(s,12),false);assert.equal(s.tier,2);
+ assert.equal(q.sample(s,0),false);assert.equal(s.frames,0);
+ assert.equal(q.sample(s,1.1),true);assert.equal(s.lastLong,1);assert.equal(s.lastWorst,1.1);
  assert.equal(q.resolution({width:400,height:240},s).height,240);
 });
 test("slow render frames catch up with bounded physics slices, not one big step",()=>{

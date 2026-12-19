@@ -437,7 +437,7 @@
   function paintRelayRun(g,geometry=false){
     const run=g.challenge;
     if(!run)return;
-    if(geometry)draw.replaceProps([...g.collisionRoom.objects,...relayRun.objects(run)].slice(0,200));
+    if(geometry)(g.interactiveDraw??draw).replaceProps([...g.collisionRoom.objects,...relayRun.objects(run)].slice(0,200));
     const count=run.collected.filter(Boolean).length, score=count+"/3", time=Math.ceil(run.remaining)+" s";
     if($("relay-run-score").textContent!==score)$("relay-run-score").textContent=score;
     if($("relay-run-time").textContent!==time)$("relay-run-time").textContent=time;
@@ -540,7 +540,7 @@
       if(g.vehicle)draw.vehiclePose(vehicleVisual(g));
       const p=gameSample(g,g);
       const size=g.quality&&gameQuality.resolution(g.options,g.quality);
-      draw(p.cam,{...g.options,...size,characters:p.people});
+      (g.interactiveDraw??draw)(p.cam,{...g.options,...size,characters:p.people});
     }
   }
   function gameStatus(text){
@@ -572,6 +572,10 @@
     if(!keepFullscreen&&g.enteredFullscreen&&document.fullscreenElement===$("player"))Promise.resolve(document.exitFullscreen?.()).catch(()=>{});
     $("player").classList.remove("game-active");$("game-hud").hidden=true;$("relay-run-hud").hidden=true;
     if(g.challenge){dirtyProps=true;$("game-pick").hidden=false;}
+    if(g.interactiveDraw){
+      g.interactiveDraw.dispose();
+      g.canvas.hidden=true;picture=g.editorCanvas;picture.hidden=false;
+    }
 
     $("game-toggle").setAttribute("aria-pressed","false");
     if(redraw){update(g.frame,g.lightAt);$("game-toggle").focus({preventScroll:true});}
@@ -628,10 +632,12 @@
     const dt=Math.min(.075,elapsed);g.previous=ts;
     if(g.quality&&gameQuality.sample(g.quality,elapsed)){
       const size=gameQuality.resolution(g.options,g.quality);
-      $("game-fps").textContent=g.quality.fps+" FPS"+(size?" · "+size.height+"p preview":"");
+      $("game-fps").textContent=g.quality.fps+" FPS"+(size?" · "+size.height+"p preview":"")+
+        (g.quality.lastLong?" · longest "+Math.round(g.quality.lastWorst*1000)+" ms":"");
     }
     const any=(...codes)=>codes.some(c=>g.keys.has(c));
     try {
+      let challengeGeometry=false;
       if(g.vehicle){
         const v=g.vehicle, prior=v.state;
         const input={throttle:Number(any("KeyW","ArrowUp"))-Number(any("KeyS","ArrowDown")),
@@ -645,16 +651,21 @@
           strafe:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft")),run:any("ShiftLeft","ShiftRight"),
           jump:!!g.jumpQueued,crouch:any("KeyC")};
         const slices=gameQuality?gameQuality.physicsSlices(elapsed):[dt];
-        for(const slice of slices)gameAPI.step(g.state,input,slice);
+        for(const slice of slices){
+          gameAPI.step(g.state,input,slice);
+          if(g.challenge){
+            challengeGeometry=relayRun.advance(g.challenge,g.state,slice)||challengeGeometry;
+            if(g.challenge.status!=="active")break;
+          }
+        }
         if(dt>0)g.jumpQueued=false;
         if(wasGrounded&&!g.state.grounded)g.jumpCount=(g.jumpCount||0)+1;
         if(!wasGrounded&&g.state.grounded)g.landCount=(g.landCount||0)+1;
         g.maxJumpHeight=Math.max(g.maxJumpHeight||0,g.state.elevation||0);
       }
       if(g.challenge){
-        const changed=relayRun.advance(g.challenge,g.state,elapsed);
         if(g.challenge.status==="won"||g.challenge.status==="lost"){g.keys.clear();g.jumpQueued=false;}
-        paintRelayRun(g,changed);
+        paintRelayRun(g,challengeGeometry);
       }
       paintGame(g);
       const meter=$("game-meters");
@@ -682,6 +693,14 @@
       ...vehicles.map(v=>new Option((v.controlMode==="fly"?"Fly · ":"Drive · ")+v.label,v.vehicleKey)));
     $("game-toggle").setAttribute("aria-pressed","true");gameStatus();picture.focus({preventScroll:true});
     if(challenge){
+      const gameCanvas=$("picture-game");
+      if(gameCanvas){
+        try{
+          g.interactiveDraw=window.createWorldRenderer(gameCanvas,{...g.collisionRoom,materialTextures:false},{interactive:true});
+          g.editorCanvas=picture;picture.hidden=true;picture=gameCanvas;
+          gameCanvas.hidden=false;g.canvas=gameCanvas;
+        }catch{ $("game-fps").textContent="Using the standard preview renderer."; }
+      }
       g.limit=$("relay-run-limit").value;g.challenge=relayRun.create(g.limit);
       $("game-pick").hidden=true;$("relay-run-hud").hidden=false;
       try{restartRelayRun(g);if(!g.state)throw Error("Relay could not be placed in the challenge.");}
@@ -730,7 +749,7 @@
     function gameBlur(){if(game){game.keys.clear();game.previous=null;game.jumpQueued=false;}}
     window.addEventListener("blur",gameBlur);document.addEventListener("visibilitychange",()=>{if(document.hidden)gameBlur();});
     document.addEventListener("mousemove",e=>{if(game?.locked&&game.state)gameAPI.look(game.state,e.movementX,e.movementY);});
-    for(const canvas of [classicPicture,pbrPicture].filter(Boolean)){
+    for(const canvas of [classicPicture,pbrPicture,$("picture-game")].filter(Boolean)){
       canvas.addEventListener("pointerdown",e=>{
         if(!game||game.canvas!==canvas)return;
         e.preventDefault();e.stopImmediatePropagation();

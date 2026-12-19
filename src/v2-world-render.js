@@ -381,7 +381,7 @@
     varying mediump float height;
     void main(void) { gl_FragColor=vec4(mix(skyTop,skyBottom,height),1.0); }`;
 
-  function createWorldRenderer(canvas,doc) {
+  function createWorldRenderer(canvas,doc,options={}) {
     if (!canvas || typeof canvas.getContext!=="function") throw new Error("A canvas is needed for rendering.");
     if (!doc || typeof doc!=="object") throw new Error("A scene document is required.");
     const local=doc.objects?.filter(o=>o.type==="local-mesh")||[];
@@ -394,7 +394,7 @@
     const fogColor=rgb(l.fog_color??[.41,.47,.55],"Fog color");
     const skyTop=rgb(l.sky_top??[.12,.19,.31],"Sky top");
     const skyBottom=rgb(l.sky_bottom??[.59,.65,.71],"Sky bottom");
-    const opts={powerPreference:"high-performance",alpha:false,antialias:true,depth:true,preserveDrawingBuffer:true};
+    const opts={powerPreference:"high-performance",alpha:false,antialias:!options.interactive,depth:true,preserveDrawingBuffer:!options.interactive};
     const gl=canvas.getContext("webgl",opts)||canvas.getContext("experimental-webgl",opts);
     if (!gl) throw new Error("WebGL is unavailable. Enable hardware acceleration or use a supported browser.");
     let patterns=doc.materialTextures!==false?patternTexture(gl,doc.materialTextures!=="procedural"):null,world;
@@ -459,11 +459,13 @@
       const near=Math.max(.0001,scalar(cam.near??.075,"Camera near"));
       const far=Math.max(near+.01,scalar(cam.far??250,"Camera far"));
       const focal=1/Math.tan(clamp(scalar(cam.fov??50,"Camera FOV"),1,179)*Math.PI/360);
-      const dpr=clamp(window.devicePixelRatio||1,1,2);
-      const cssW=canvas.clientWidth||canvas.width||640,cssH=canvas.clientHeight||canvas.height||360;
-      let wantW=size?.width??cssW*dpr, wantH=size?.height??cssH*dpr;
-      if(size?.renderAspect>0&&!size.width&&!size.height){
-        wantW=Math.min(cssW,cssH*size.renderAspect)*dpr;wantH=wantW/size.renderAspect;
+      let wantW=size?.width, wantH=size?.height;
+      if(wantW==null||wantH==null){
+        const dpr=clamp(window.devicePixelRatio||1,1,2);
+        const cssW=canvas.clientWidth||canvas.width||640,cssH=canvas.clientHeight||canvas.height||360;
+        if(size?.renderAspect>0&&!size.width&&!size.height){
+          wantW=Math.min(cssW,cssH*size.renderAspect)*dpr;wantH=wantW/size.renderAspect;
+        }else{wantW??=cssW*dpr;wantH??=cssH*dpr;}
       }
       const budget=size?.pixelBudget||Infinity;
       const scale=Math.min(1,cap[0]/wantW,cap[1]/wantH,Math.sqrt(budget/(wantW*wantH)));
