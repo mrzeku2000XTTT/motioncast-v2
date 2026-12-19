@@ -2419,6 +2419,37 @@
     button("material-close",()=>dialog.close());
     dialog.addEventListener("close",stopMaterial);
   }
+  if($("spline-engine-open")&&$("spline-engine-dialog")){
+    const dialog=$("spline-engine-dialog"),notice=$("spline-engine-status"),turn=$("spline-engine-turn");
+    let view=null,work=null;
+    button("spline-engine-close",()=>dialog.close());
+    dialog.addEventListener("close",()=>{work?.abort();work=null;view?.dispose();view=null;turn.disabled=true;});
+    button("spline-engine-turn",()=>{if(view)notice.textContent="Spline Engine · "+view.triangles+" triangles · rotation "+Math.round(view.rotate(Math.PI/6)*180/Math.PI)+"°.";});
+    button("spline-engine-open",async()=>{
+      if(dialog.open)return;
+      stop();
+      dialog.showModal();
+      turn.disabled=true;
+      if(!current||!stageDocs?.base||sceneStack||game||take||physical||pbrLive||stageDocs.field){
+        notice.textContent="Open a standard single MotionCast scene to render with Spline Engine.";return;
+      }
+      const controller=new AbortController();work=controller;
+      notice.textContent="Loading the Spline Engine and sending this MotionCast set…";
+      let viewLoaded;
+      try{
+        const doc=stageDocs.base;
+        const placed=propEdit.offset(doc,groups,Object.fromEntries(groups.map(g=>[g.key,sceneOffset(g.key)])));
+        const data=window.motionCastV2WorldGeometry(placed);
+        const adapter=await import("./v2-spline-engine.mjs");
+        if(controller.signal.aborted)return;
+        viewLoaded=await adapter.createEngine($("spline-engine-canvas"),data,controller.signal);
+        if(controller.signal.aborted||work!==controller){viewLoaded.dispose();return;}
+        view=viewLoaded;
+        turn.disabled=false;
+        notice.textContent="Spline Engine · "+view.triangles+" MotionCast triangles · "+view.batches+" material groups.";
+      }catch(e){if(!controller.signal.aborted)notice.textContent="Spline Engine could not render this set: "+e.message;}
+    });
+  }
   $("direction").addEventListener("submit",e=>{e.preventDefault();attempt($("scene").value);});
   button("apply-direction",applyDirection);
   if($("append-scene"))button("append-scene",appendScene);
